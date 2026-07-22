@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Chamados Internos — 1º Semestre 2026</title>
+<style>
+  :root { color-scheme: light; }
+  .viz-root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --muted:          #898781;
+    --grid:           #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --success:        #006300;
+    --series-1:       #2a78d6; /* blue */
+    --series-2:       #eb6834; /* orange */
+    --series-3:       #1baf7a; /* aqua */
+    --series-4:       #eda100; /* yellow */
+    --series-6:       #008300; /* green */
+    --series-7:       #4a3aa7; /* violet */
+    --series-8:       #e34948; /* red */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --muted:          #898781;
+      --grid:           #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --success:        #0ca30c;
+      --series-1:       #3987e5;
+      --series-2:       #d95926;
+      --series-3:       #199e70;
+      --series-4:       #c98500;
+      --series-6:       #008300;
+      --series-7:       #9085e9;
+      --series-8:       #e66767;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page:           #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --muted:          #898781;
+    --grid:           #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --success:        #0ca30c;
+    --series-1:       #3987e5;
+    --series-2:       #d95926;
+    --series-3:       #199e70;
+    --series-4:       #c98500;
+    --series-6:       #008300;
+    --series-7:       #9085e9;
+    --series-8:       #e66767;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f9f9f7;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #0b0b0b;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) body { background: #0d0d0d; color: #ffffff; }
+  }
+  html[data-theme="dark"] body { background: #0d0d0d; color: #ffffff; }
+  .viz-root { padding: 28px 32px 56px; max-width: 1320px; margin: 0 auto; }
+
+  header.dash-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  header.dash-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 4px;
+  }
+  header.dash-header p.subtitle {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .theme-toggle {
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .theme-toggle:hover { color: var(--text-primary); }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-tile {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stat-tile .label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .stat-tile .value {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: proportional-nums;
+  }
+  .stat-tile .value.good { color: var(--success); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px 16px;
+  }
+  .card h2 {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 2px;
+  }
+  .card .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 14px;
+  }
+
+  /* Bar chart (horizontal) — label | track (fill only) | value (fixed column, always aligned) */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-label {
+    width: 170px;
+    flex: 0 0 170px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    text-align: right;
+    padding-right: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar-track { flex: 1; position: relative; height: 20px; min-width: 0; }
+  .bar-fill {
+    height: 20px;
+    border-radius: 4px;
+    background: var(--series-1);
+    min-width: 3px;
+    max-width: 100%;
+    transition: filter 0.15s;
+  }
+  .bar-row:hover .bar-fill { filter: brightness(1.08); }
+  .bar-value {
+    flex: 0 0 auto;
+    width: 56px;
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Stacked bar (status) */
+  .stack-wrap { display: flex; height: 32px; border-radius: 6px; overflow: hidden; }
+  .stack-seg { height: 100%; position: relative; }
+  .stack-legend { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .legend-item b { color: var(--text-primary); font-weight: 700; }
+
+  /* Line chart */
+  .line-chart-wrap { position: relative; }
+  svg.line-svg { display: block; }
+  .line-path { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .line-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+  .line-gridline { stroke: var(--grid); stroke-width: 1; }
+  .line-axis-label { fill: var(--muted); font-size: 11px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .line-value-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* Clickable affordance (drill-down to ticket list) */
+  .clickable { cursor: pointer; }
+  .stat-tile.clickable:hover,
+  .bar-row.clickable:hover .bar-fill,
+  .stack-seg.clickable:hover {
+    filter: brightness(1.1);
+  }
+  .stat-tile.clickable:hover { border-color: var(--series-1); }
+  .bar-row.clickable:hover .bar-label { color: var(--text-primary); }
+
+  /* Modal (drill-down ticket list) */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11,11,11,0.45);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 5vh 20px;
+    z-index: 100;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--surface-1);
+    color: var(--text-primary);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    width: 100%;
+    max-width: 980px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    flex: none;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .modal-close {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+    cursor: pointer;
+    flex: none;
+  }
+  .modal-close:hover { color: var(--text-primary); }
+  .modal-body { overflow: auto; padding: 0 20px 20px; }
+  table.ticket-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ticket-table th {
+    position: sticky; top: 0;
+    background: var(--surface-1);
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.ticket-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.ticket-table tr:last-child td { border-bottom: none; }
+  table.ticket-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .modal-empty { padding: 30px 0; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .footnote {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  .footnote a { color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root" data-palette="#2a78d6,#eb6834,#1baf7a,#eda100,#e87ba4,#008300,#4a3aa7,#e34948">
+
+  <header class="dash-header">
+    <div>
+      <h1>Dashboard de Chamados Internos</h1>
+      <p class="subtitle" id="subtitle">1º Semestre 2026 · Período de 09/01/2026 a 10/06/2026</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button">Modo escuro</button>
+  </header>
+
+  <section class="kpi-row" id="kpiRow"></section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>Chamados por Situação</h2>
+      <p class="card-sub">Distribuição de todos os 292 chamados do semestre</p>
+      <div id="statusStack"></div>
+    </div>
+    <div class="card">
+      <h2>Evolução Mensal de Chamados</h2>
+      <p class="card-sub">Volume de chamados abertos por mês</p>
+      <div class="line-chart-wrap" id="evolucaoChart"></div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>Chamados por Departamento</h2>
+      <p class="card-sub">Total de chamados atendidos por departamento</p>
+      <div id="deptoChart"></div>
+    </div>
+    <div class="card">
+      <h2>Chamados por Categoria</h2>
+      <p class="card-sub">Classificação dos chamados abertos</p>
+      <div id="categoriaChart"></div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>Tempo Médio de Resolução por Departamento</h2>
+      <p class="card-sub">Dias entre abertura e finalização (chamados finalizados)</p>
+      <div id="tempoChart"></div>
+    </div>
+    <div class="card">
+      <h2>Chamados por Atendente / Equipe</h2>
+      <p class="card-sub">Volume atendido por equipe responsável</p>
+      <div id="atendenteChart"></div>
+    </div>
+  </section>
+
+  <section class="grid-2" style="grid-template-columns: 1fr;">
+    <div class="card">
+      <h2>Top 10 Clientes por Volume de Chamados</h2>
+      <p class="card-sub">Clientes com maior número de chamados abertos no semestre</p>
+      <div id="clientesChart"></div>
+    </div>
+  </section>
+
+  <p class="footnote">
+    Dados extraídos da planilha de chamados internos (1º semestre de 2026), 292 registros.
+    Clique em qualquer indicador, barra, segmento ou ponto do gráfico para ver a lista de chamados correspondente.
+    Este dashboard é uma foto do período informado; para atualização automática ligada a uma planilha Google,
+    compartilhe o link da planilha publicada e o dashboard passa a carregar os dados ao vivo.
+  </p>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">Chamados</h3>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DATA = {
+  total: 292, finalizados: 269, em_aberto: 23, pct_finalizados: 92.1, tempo_medio: 3.9, clientes_atendidos: 132,
+  status: {
+    "Finalizado": 269,
+    "Aguardando aprovação de finalização do gerente": 15,
+    "Respondido, aguardando resposta do cliente": 4,
+    "Aguardando interação do atendente": 4
+  },
+  depto: { "TÉCNICO": 271, "ADMINISTRATIVO": 13, "TECNOLOGIA": 8 },
+  categoria: {
+    "SOLICITAÇÃO": 160, "DÚVIDAS": 53, "SISTEMA": 36, "CONTESTAÇÃO": 32,
+    "MELHORIAS": 4, "RECLAMAÇÃO": 4, "ELOGIOS": 2, "SUGESTÃO": 1
+  },
+  atendente: { "SUPORTE TÉCNICO": 236, "GERENCIA RIO DE JANEIRO": 37, "GERENCIA TÉCNICA": 9, "TECNOLOGIA": 7, "ADMINISTRATIVO": 3 },
+  evolucao_mensal: { "jan/2026": 55, "fev/2026": 35, "mar/2026": 89, "abr/2026": 26, "mai/2026": 86, "jun/2026": 1 },
+  tempo_medio_depto: { "TÉCNICO": 3.0, "ADMINISTRATIVO": 1.2, "TECNOLOGIA": 67.9 },
+  top_clientes: {
+    "SHOPEE": 16, "cliente não identificado": 11, "Frango Assado": 9,
+    "Lojista Shopp.(Lojista Shopp.)": 8, "GRUPO HSA(GRUPO HSA)": 7,
+    "Shopping Internacional Guarulhos": 7, "Parque Capivari": 7, "UOL(UOL)": 5,
+    "Shopping Iguatemi Rio Sul": 4, "SHOPPING CENTER IGUATEMI": 4
+  }
+};
+
+// Chamado por chamado (protocolo, assunto, data, cliente, atendente, departamento, categoria, situação, tempo de resolução em dias)
+const RECORDS = [{"p":2667,"a":"Contestação de pontos do relatório","d":"27/03/2026 08:54","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2666,"a":"RES: Notificação Chocolat du jour","d":"24/03/2026 13:14","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2665,"a":"Relatorio Gerencial","d":"24/03/2026 13:12","m":"2026-03","c":"Rio Sul - RJ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2664,"a":"Relatorio Individual","d":"24/03/2026 13:03","m":"2026-03","c":"NORTH SHOPPING JOQUEI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2663,"a":"Relatorio Individual","d":"24/03/2026 13:00","m":"2026-03","c":"SP Corporate Towers","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2662,"a":"Divergência de resultado - Diadema","d":"24/03/2026 12:50","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2661,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:49","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2660,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:45","m":"2026-03","c":"Shopping Passeio das Águas","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2659,"a":"AUDITORIA DE SEGURANÇA ALIMENTAR - SUMAÚMA PARK SHOPPING","d":"24/03/2026 12:43","m":"2026-03","c":"Sumaúma Park Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2658,"a":"Re: Conflito de resultado - Fernão 29","d":"24/03/2026 12:41","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2657,"a":"Relatorio Individual","d":"24/03/2026 12:39","m":"2026-03","c":"Plaza Itu Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2656,"a":"Relatorio Individual","d":"24/03/2026 12:37","m":"2026-03","c":"Shopping Light","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2655,"a":"Relatorio Individual","d":"24/03/2026 12:36","m":"2026-03","c":"Market Place Shopping Center","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2654,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:33","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2653,"a":"Relatorio Individual","d":"24/03/2026 12:31","m":"2026-03","c":"SHOPPING CENTER IGUATEMI PORTO ALEGR","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2652,"a":"Relatorio Individual","d":"24/03/2026 12:27","m":"2026-03","c":"Shopping Guararapes","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2651,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:16","m":"2026-03","c":"Bauru Shopping Center","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2650,"a":"Relatorio Individual","d":"24/03/2026 12:14","m":"2026-03","c":"Bauru Shopping Center","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2649,"a":"Solicitação de documentação atualizada","d":"24/03/2026 12:05","m":"2026-03","c":"Shopping Central Plaza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2648,"a":"Relatorio Individual","d":"24/03/2026 12:03","m":"2026-03","c":"Shopping Paralela","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2647,"a":"Contestação de pontos do relatório","d":"23/03/2026 12:21","m":"2026-03","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2646,"a":"Relatorio Individual","d":"19/03/2026 12:42","m":"2026-03","c":"Shopping Parque Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2645,"a":"Atualização de email","d":"19/03/2026 12:32","m":"2026-03","c":"Lumine - Alameda Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2644,"a":"Relatorio Individual","d":"19/03/2026 12:31","m":"2026-03","c":"SHOPPING MARACANAU","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2643,"a":"Acesso ao portal Tailler","d":"19/03/2026 12:30","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2642,"a":"Relatorio Gerencial","d":"19/03/2026 12:28","m":"2026-03","c":"Plaza Itu Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2641,"a":"Acesso ao portal Tailler","d":"19/03/2026 12:25","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2640,"a":"Relatorio Individual","d":"19/03/2026 12:23","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2639,"a":"Relatorio Individual","d":"19/03/2026 12:20","m":"2026-03","c":"CONDOMINIO SHOPPING CENTER IGUATEMI ALPHAVILLE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2638,"a":"Relatorio Individual","d":"19/03/2026 12:19","m":"2026-03","c":"Shopping Prado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2637,"a":"Relatorio Individual","d":"19/03/2026 12:17","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2636,"a":"Relatorio Individual","d":"19/03/2026 12:10","m":"2026-03","c":"Paulista North Way Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2635,"a":"Relatorio Individual","d":"19/03/2026 11:56","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":11.3},{"p":2634,"a":"Relatorio Gerencial","d":"19/03/2026 11:52","m":"2026-03","c":"Shopping Via Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2633,"a":"Relatorio Individual","d":"19/03/2026 11:38","m":"2026-03","c":"Shopping Passeio das Águas","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2632,"a":"Relatorio Individual","d":"19/03/2026 11:36","m":"2026-03","c":"Garten Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2631,"a":"Acesso ao portal Tailler","d":"19/03/2026 11:33","m":"2026-03","c":"SHOPPING PATIO PAULISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2629,"a":"Relatorio Individual","d":"19/03/2026 11:01","m":"2026-03","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2628,"a":"Alteração avaliação - atibaia 44","d":"18/03/2026 15:57","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2625,"a":"Relatorio Individual","d":"18/03/2026 15:41","m":"2026-03","c":"Ancar - Shopping Conjunto Nacional(Ancar - Shopping Conjunto Nacional)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2624,"a":"Revisão de auditoria","d":"18/03/2026 15:37","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2623,"a":"Alteração de texto","d":"18/03/2026 15:35","m":"2026-03","c":"Frango Assado","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2620,"a":"Relatorio Individual: 03/03/2026","d":"18/03/2026 14:58","m":"2026-03","c":"Araguaia SHopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2619,"a":"Relatorio Individual: 10/03/26","d":"13/03/2026 15:27","m":"2026-03","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":3.1},{"p":2618,"a":"Acesso ao portal","d":"13/03/2026 15:25","m":"2026-03","c":"Shopping Sinop","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":3.1},{"p":2617,"a":"Acesso ao portal","d":"13/03/2026 15:22","m":"2026-03","c":"Shopping Manauara","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":3.1},{"p":2616,"a":"Acesso ao portal","d":"13/03/2026 15:20","m":"2026-03","c":"CONDOMINIO COMPLEXO IGUATEMI RIBEIRAO PRETO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":3.1},{"p":2615,"a":"Plataforma Tailler","d":"13/03/2026 15:16","m":"2026-03","c":"Shopping Light","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":3.1},{"p":2614,"a":"Envio de relatórios","d":"13/03/2026 15:14","m":"2026-03","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.1},{"p":2613,"a":"Auditoria Tailler - 02/03/2026","d":"13/03/2026 15:05","m":"2026-03","c":"INSPER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":3.1},{"p":2612,"a":"Mover/renomear botão \"Relatórios\" no Dashboard","d":"11/03/2026 17:25","m":"2026-03","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2611,"a":"DÚVIDA INTERNACIONAL SHOPPING - Ventiladores área de mesas","d":"11/03/2026 12:39","m":"2026-03","c":"Shopping Internacional Guarulhos","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":5.2},{"p":2610,"a":"Relatorio Individual: 10/02/2026","d":"11/03/2026 12:25","m":"2026-03","c":"Shopping Plaza Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2609,"a":"Re: TAILLER - Solicitação de E-mails Ausentes - Shopping Bravamall","d":"11/03/2026 12:20","m":"2026-03","c":"Shopping Bravamall","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":5.2},{"p":2608,"a":"Acesso ao portal","d":"11/03/2026 12:13","m":"2026-03","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":5.2},{"p":2607,"a":"Re: Relatorio Individual: 23/02/2026","d":"11/03/2026 12:02","m":"2026-03","c":"Shopping Parque Santana","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":5.2},{"p":2606,"a":"Park shopping Brasília treinamento de implantação ( lojista e equipe de limpeza)","d":"11/03/2026 11:59","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":5.2},{"p":2605,"a":"Acesso ao portal","d":"11/03/2026 11:50","m":"2026-03","c":"Boulevard Shopping Camaçari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2604,"a":"Re: Relatorio Individual: 04/03/2026","d":"11/03/2026 11:46","m":"2026-03","c":"SHOPPING CENTER JARDINS ARACAJÚ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2602,"a":"Relatorio Individual: 27/02/2026","d":"11/03/2026 11:29","m":"2026-03","c":"Shopping Porto Velho","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":5.3},{"p":2601,"a":"Acesso ao portal","d":"11/03/2026 11:23","m":"2026-03","c":"Colinas Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":5.3},{"p":2600,"a":"Relatorio Individual: 05/03/2026","d":"09/03/2026 11:03","m":"2026-03","c":"Market Place Shopping Center","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.1},{"p":2599,"a":"Relatorio Individual: 26/02/2026","d":"09/03/2026 11:01","m":"2026-03","c":"CONDOMINIO FLAMBOYANT SHOPPING CENTER","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.1},{"p":2598,"a":"Dificuldade de acesso ao portal tailler","d":"09/03/2026 10:57","m":"2026-03","c":"Shopping Sinop","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2597,"a":"Acesso ao portal","d":"09/03/2026 10:56","m":"2026-03","c":"Santo Fruto","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2596,"a":"Portal Tailler: Acesso e Definir Senha","d":"09/03/2026 10:54","m":"2026-03","c":"CONDOMINIO TOP CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2595,"a":"to: Relatorio Individual: 15/12/2025","d":"09/03/2026 10:53","m":"2026-03","c":"Plaza Itu Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2594,"a":"TAILLER HSA -Confirmação de Auditoria – Shopping Iguatemi Esplanada","d":"09/03/2026 10:51","m":"2026-03","c":"CONDOMINIO IGUATEMI ESPLANADA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2593,"a":"Relatorio Individual: 12/11/2025","d":"09/03/2026 10:44","m":"2026-03","c":"Shopping Mogi","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.1},{"p":2592,"a":"Relatorio Gerencial: 02/2026","d":"09/03/2026 10:41","m":"2026-03","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2591,"a":"Lista atualizada","d":"09/03/2026 10:36","m":"2026-03","c":"Shopping Manauara","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2590,"a":"TAILLER HSA - Confirmação de Auditoria – Internacional Guarulhos","d":"09/03/2026 10:34","m":"2026-03","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2589,"a":"TAILLER HSA - Confirmação de Auditoria – Shopping Poços de Caldas","d":"09/03/2026 10:32","m":"2026-03","c":"Shopping Poços de Caldas","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2588,"a":"Shopping São Carlos - Comunicado de Alteração da Denominação do Empreendimento","d":"09/03/2026 10:31","m":"2026-03","c":"Shopping Iguatemi São Carlos(Shopping Iguatemi São Carlos)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2587,"a":"TAILLER HSA - Confirmação de Monitoramento – Shopping Center Vale","d":"09/03/2026 10:28","m":"2026-03","c":"Shopping Center Vale","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2586,"a":"Relatorio Individual: 20/02/2026","d":"09/03/2026 10:25","m":"2026-03","c":"Empada Brasil","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":0.1},{"p":2585,"a":"Acesso ao portal","d":"09/03/2026 10:22","m":"2026-03","c":"Viena","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2584,"a":"Fwd: Solicitação de apoio nas auditorias das unidades","d":"09/03/2026 10:18","m":"2026-03","c":"Mei Mei","at":"ADMINISTRATIVO","dep":"ADMINISTRATIVO","cat":"SUGESTÃO","s":"Finalizado","t":0.1},{"p":2583,"a":"Portal Tailler: Acesso e Definir Senha","d":"09/03/2026 10:11","m":"2026-03","c":"NIAD - Shopping Bougainville","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2582,"a":"Acesso ao portal","d":"09/03/2026 10:03","m":"2026-03","c":"Shopping Grão Pará","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2581,"a":"Relatorio Gerencial: 02/2026","d":"09/03/2026 09:53","m":"2026-03","c":"Villa Romana Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2579,"a":"OCNO: NINC - 26/02/2026","d":"09/03/2026 09:48","m":"2026-03","c":"Shopping Porto Velho","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2578,"a":"Acesso ao portal Tailler","d":"09/03/2026 09:44","m":"2026-03","c":"Shopping Feira de Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.2},{"p":2577,"a":"- 25/02/2026 notificação Urgência","d":"09/03/2026 09:41","m":"2026-03","c":"Shopping Feira de Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.2},{"p":2576,"a":"NINC - 25/02/2026","d":"09/03/2026 09:38","m":"2026-03","c":"Shopping Feira de Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2575,"a":"Acesso ao portal","d":"09/03/2026 09:35","m":"2026-03","c":"Shopping Mogi","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.2},{"p":2574,"a":"Acesso ao portal","d":"09/03/2026 09:32","m":"2026-03","c":"Shopping São José dos pinhais ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.2},{"p":2573,"a":"Fechamento de agendas linkadas aos Planos de Ação","d":"03/03/2026 09:07","m":"2026-03","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2572,"a":"Botão de apagar auditoria no app Ocno","d":"03/03/2026 09:01","m":"2026-03","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":99.3},{"p":2571,"a":"Em ter., 24 de fev. de 2026 às 14:12, Operacional Itajaí Shopping <operacional2@itajaishopping.com.br> escreveu: Boa tarde,   Gostaria dos emails dos lojistas que recebem os relatórios.  Qualquer dúvida, estou à disposição. Att,","d":"26/02/2026 13:03","m":"2026-02","c":"Itajaí Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2570,"a":"Documento Técnico de periodicidade.","d":"26/02/2026 12:58","m":"2026-02","c":"Shopping Urupema","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.0},{"p":2569,"a":"TOP CENTER - TAILLER - Apresentação Gabriel","d":"26/02/2026 12:56","m":"2026-02","c":"CONDOMINIO TOP CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2568,"a":"Relatorio Gerencial: 02/2026","d":"26/02/2026 12:54","m":"2026-02","c":"Lumine - Villa Romana Florianópolis","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.0},{"p":2567,"a":"Relatorio Individual: 04/02/2026","d":"26/02/2026 12:52","m":"2026-02","c":"Shopping Center Vale","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2566,"a":"Relatorio Individual: 20/02/2026","d":"26/02/2026 12:48","m":"2026-02","c":"Empada Brasil","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":4.0},{"p":2565,"a":"Esclarecimento - shopping Piracicaba","d":"26/02/2026 12:47","m":"2026-02","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2564,"a":"Re: Relatorio Individual: 12/02/2026","d":"26/02/2026 12:45","m":"2026-02","c":"Aprova alimentos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2563,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"26/02/2026 12:43","m":"2026-02","c":"SHOPEE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2562,"a":"Re: Relatorio Individual: 30/01/2026","d":"26/02/2026 12:39","m":"2026-02","c":"Shopping Metrô Itaquera","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2561,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"26/02/2026 12:35","m":"2026-02","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":4.0},{"p":2560,"a":"Re: Visita Coliseum - Shop. Higienópolis","d":"26/02/2026 12:33","m":"2026-02","c":"SHOPPING PATIO HIGIENOPOLIS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2559,"a":"Relatorio Gerencial: 02/2026","d":"26/02/2026 12:28","m":"2026-02","c":"Shopping North Fortaleza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2558,"a":"Dúvidas sobre documentação (limpeza de reservatórios e pragas)","d":"23/02/2026 10:52","m":"2026-02","c":"Boulevard Rio - Ancar RJ","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2557,"a":"Dúvida na leitura do relatório de Monitoramento","d":"19/02/2026 15:21","m":"2026-02","c":"Botafogo Praia","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.0},{"p":2556,"a":"Esclarecimentom limpeza das coifas","d":"19/02/2026 15:16","m":"2026-02","c":"PLAZA SHOPPING CARAPICUIBA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":0.0},{"p":2555,"a":"Acesso ao portal","d":"19/02/2026 15:11","m":"2026-02","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2554,"a":"SOlicitação de relatório","d":"19/02/2026 15:06","m":"2026-02","c":"Lumine - Villa Romana Florianópolis","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2553,"a":"Duração das visitas e itens não avaliados","d":"18/02/2026 14:58","m":"2026-02","c":"BIO MUNDO","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2552,"a":"Duvidas tecnicas","d":"13/02/2026 17:19","m":"2026-02","c":"Lumine - Villa Romana Florianópolis","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2551,"a":"Atualização de cadastro","d":"13/02/2026 17:17","m":"2026-02","c":"TIETÊ PLAZA SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2550,"a":"Duvida dos Relatorios","d":"13/02/2026 17:15","m":"2026-02","c":"OPERADORA DE SHOPPING CENTER ELDORADO LTDA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2549,"a":"Atualização de cadastro","d":"13/02/2026 17:14","m":"2026-02","c":"Shopping Morumbi Town","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2548,"a":"Duvida Relatorios","d":"13/02/2026 17:11","m":"2026-02","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2547,"a":"Acesso ao Portal","d":"13/02/2026 17:08","m":"2026-02","c":"Goiânia Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2546,"a":"Atualização de cadastro","d":"13/02/2026 17:06","m":"2026-02","c":"SHOPPING PARQUE D. PEDRO''","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2545,"a":"Acesso ao portal","d":"09/02/2026 15:28","m":"2026-02","c":"Mei Mei","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2544,"a":"Acesso ao portal","d":"09/02/2026 15:25","m":"2026-02","c":"Shopping Cidade SP","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2543,"a":"Pontuação e criticidade da loja","d":"09/02/2026 15:21","m":"2026-02","c":"Atrium Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2542,"a":"Solicitação de atualização de loja","d":"09/02/2026 15:18","m":"2026-02","c":"GOLDEN SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2541,"a":"Acesso ao portal","d":"09/02/2026 15:12","m":"2026-02","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2540,"a":"Acesso ao portal","d":"09/02/2026 15:08","m":"2026-02","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2539,"a":"Acesso ao Portal","d":"09/02/2026 15:04","m":"2026-02","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2538,"a":"Treinamento de Itens Criticos","d":"09/02/2026 15:02","m":"2026-02","c":"Shopping Central Plaza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"ELOGIOS","s":"Finalizado","t":0.0},{"p":2537,"a":"Dificuldade na interação dos Planos de Ação","d":"09/02/2026 11:51","m":"2026-02","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2536,"a":"Contestação do Relatório","d":"31/01/2026 11:41","m":"2026-01","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2535,"a":"Atualização de Loja","d":"31/01/2026 11:39","m":"2026-01","c":"IGUATEMI JK","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2534,"a":"Acesso ao Portal","d":"31/01/2026 11:36","m":"2026-01","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":2.1},{"p":2533,"a":"Atualização de Cadastro","d":"31/01/2026 11:29","m":"2026-01","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2532,"a":"Acesso ao Portal","d":"31/01/2026 11:27","m":"2026-01","c":"Shopping Central Plaza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2531,"a":"Acesso ao Portal","d":"31/01/2026 11:24","m":"2026-01","c":"Shopping Center Norte","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2530,"a":"Plano de Ação","d":"31/01/2026 11:19","m":"2026-01","c":"INSPER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2529,"a":"Acesso ao Portal","d":"31/01/2026 11:15","m":"2026-01","c":"SMOOV(SMOOV)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2528,"a":"Dúvidas sobre Auditoria","d":"31/01/2026 11:12","m":"2026-01","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2527,"a":"Duvidas sobre processos","d":"31/01/2026 11:10","m":"2026-01","c":"Shopping Center Norte","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2526,"a":"Duvidas Visita Técnica","d":"31/01/2026 11:06","m":"2026-01","c":"SHOPPING METRÔ TATUAPÉ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2525,"a":"Duvidas Visita Técnica","d":"31/01/2026 11:04","m":"2026-01","c":"ALLOS - Shopping Praça Nova Araçatuba(ALLOS - Shopping Praça Nova Araçatuba)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2524,"a":"Acesso ao Portal","d":"31/01/2026 11:02","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2523,"a":"Contestação do Relatório","d":"31/01/2026 11:01","m":"2026-01","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2522,"a":"Acesso ao Portal","d":"31/01/2026 10:59","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2521,"a":"Dificuldade na interação dos Planos de Ação","d":"28/01/2026 16:59","m":"2026-01","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2520,"a":"Abertura de Plano de Ação sem vínculo com a auditoria","d":"28/01/2026 14:25","m":"2026-01","c":"GRUPO HSA(GRUPO HSA)","at":"ADMINISTRATIVO","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2519,"a":"Vincular usuário GESTOR a Planos de Ação","d":"28/01/2026 12:47","m":"2026-01","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":133.1},{"p":2518,"a":"Acesso ao Portal","d":"22/01/2026 18:30","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2517,"a":"Envio de Relatório","d":"22/01/2026 18:25","m":"2026-01","c":"SHOPPING METRO BOULEVARD TATUAPE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2516,"a":"Contestação do Relatório","d":"22/01/2026 18:17","m":"2026-01","c":"SHOPPING METRÔ TATUAPÉ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2515,"a":"Acesso ao Portal","d":"22/01/2026 18:16","m":"2026-01","c":"SHOPPING METRÔ TATUAPÉ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2514,"a":"Alteração de Cadastro","d":"22/01/2026 18:15","m":"2026-01","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2513,"a":"Contestação do Relatório","d":"22/01/2026 18:13","m":"2026-01","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2512,"a":"Acesso ao Portal","d":"22/01/2026 18:10","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2511,"a":"Acesso ao Portal","d":"22/01/2026 18:08","m":"2026-01","c":"Salvador Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2510,"a":"Atualização de Cadastro","d":"22/01/2026 17:14","m":"2026-01","c":"SHOPEE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2509,"a":"Acesso ao Portal","d":"22/01/2026 17:11","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2508,"a":"Atualização de Cadastro","d":"22/01/2026 17:10","m":"2026-01","c":"Shop Frei Caneca","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2507,"a":"Acesso ao Portal","d":"22/01/2026 17:07","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2506,"a":"Contestação do Relatório","d":"16/01/2026 15:27","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2505,"a":"Cadastro Portal","d":"16/01/2026 15:26","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2504,"a":"Envio do Relatório","d":"16/01/2026 15:25","m":"2026-01","c":"Shopping Mais","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2503,"a":"Visualização do Portal","d":"16/01/2026 15:21","m":"2026-01","c":"Bosque Fortaleza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2502,"a":"Acesso ao Portal","d":"16/01/2026 15:19","m":"2026-01","c":"Itajaí Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2501,"a":"Alteração de Cadastro","d":"16/01/2026 15:17","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2500,"a":"Atualização de Cadastro","d":"16/01/2026 15:13","m":"2026-01","c":"BEIRAMAR SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2499,"a":"Apresentação de Documento na Auditoria","d":"16/01/2026 15:08","m":"2026-01","c":"Salvador Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2498,"a":"Dúvida de Processos","d":"16/01/2026 14:50","m":"2026-01","c":"Patteo Urupema Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2497,"a":"Acesso ao Portal","d":"16/01/2026 14:41","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2496,"a":"Alteração de e-mail","d":"16/01/2026 14:40","m":"2026-01","c":"SHOPPING PARANGABA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2495,"a":"Acesso ao Portal","d":"16/01/2026 14:38","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2494,"a":"Multas Indevidas para duas Operações","d":"16/01/2026 14:30","m":"2026-01","c":"Itajaí Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2493,"a":"Lojas Auditadas","d":"09/01/2026 17:28","m":"2026-01","c":"Shopping Plaza Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2492,"a":"Acesso ao Portal","d":"09/01/2026 17:25","m":"2026-01","c":"Shopping Porto Velho","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2491,"a":"Acesso ao Portal","d":"09/01/2026 17:24","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2490,"a":"Contestação do relatorio","d":"09/01/2026 17:22","m":"2026-01","c":"Ancar - Pantanal Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2489,"a":"Contestação do relatorio","d":"09/01/2026 17:21","m":"2026-01","c":"Salvador Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2488,"a":"Loja Inadequada","d":"09/01/2026 17:18","m":"2026-01","c":"Shopping Sinop","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2487,"a":"Contestação do relatorio","d":"09/01/2026 17:15","m":"2026-01","c":" LDP - BELO HORIZONTE BISTRÔ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2486,"a":"Acesso ao Portal","d":"09/01/2026 17:12","m":"2026-01","c":"ADMINISTRAÇÃO ANCAR","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2485,"a":"Pendencia Auditoria","d":"09/01/2026 17:10","m":"2026-01","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":2.8},{"p":2484,"a":"Envio de Relatório","d":"09/01/2026 17:07","m":"2026-01","c":"Shopping Sider","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2483,"a":"Acesso ao Portal","d":"09/01/2026 17:06","m":"2026-01","c":"SHOPPING CAMPO LIMPO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2482,"a":"Acesso ao Portal","d":"09/01/2026 17:01","m":"2026-01","c":"SHOPPING CENTER GALLERIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2784,"a":"Acesso ao portal","d":"10/06/2026 12:05","m":"2026-06","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2783,"a":"Contestação de pontos do relatório","d":"28/05/2026 17:48","m":"2026-05","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.7},{"p":2782,"a":"Acesso ao portal","d":"26/05/2026 09:39","m":"2026-05","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.3},{"p":2781,"a":"Elogio a nova auditora","d":"25/05/2026 16:27","m":"2026-05","c":"BIO MUNDO","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"ELOGIOS","s":"Finalizado","t":0.0},{"p":2780,"a":"Acesso ao portal","d":"21/05/2026 09:49","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2779,"a":"Acesso ao portal","d":"20/05/2026 19:14","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2778,"a":"Acesso ao portal","d":"20/05/2026 16:51","m":"2026-05","c":"Botafogo Praia","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2777,"a":"Acesso ao portal","d":"20/05/2026 11:58","m":"2026-05","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2776,"a":"alterações em lote nos Planos de Ação","d":"20/05/2026 10:35","m":"2026-05","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":21.2},{"p":2775,"a":"Alteração de responsável nos Planos de Ação","d":"20/05/2026 10:28","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2774,"a":"Contestação de pontos do relatório","d":"19/05/2026 14:59","m":"2026-05","c":"ALLOS - Plaza Niterói","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":6.0},{"p":2773,"a":"Acesso ao portal","d":"19/05/2026 14:31","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.8},{"p":2772,"a":"Acesso ao portal","d":"19/05/2026 14:27","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2771,"a":"Embasamento legal para cada item","d":"19/05/2026 09:44","m":"2026-05","c":"ALLOS - Plaza Niterói","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":6.3},{"p":2770,"a":"Acesso ao portal","d":"18/05/2026 17:47","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2769,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"15/05/2026 13:42","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.1},{"p":2768,"a":"Re: OCNO: NINC - 14/05/2026","d":"15/05/2026 12:34","m":"2026-05","c":"Shopping Pátio Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":3.1},{"p":2767,"a":"Re: OCNO: NINC - 13/05/2026","d":"15/05/2026 12:23","m":"2026-05","c":"CONDOMÍNIO DO SHOPPING CENTER GRANJA VIANNA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2766,"a":"Re: Suporte - sem acesso ao portal","d":"15/05/2026 12:12","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2765,"a":"Re: Documentos Auditoria Dom Pedro","d":"15/05/2026 11:59","m":"2026-05","c":"SHOPPING PARQUE D. PEDRO''","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2764,"a":"Re: OCNO: NINC - 14/05/2026","d":"15/05/2026 11:48","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":3.2},{"p":2763,"a":"Re: OCNO: NINC - 14/05/2026 - FINI","d":"15/05/2026 11:39","m":"2026-05","c":"Shopping Parkcity Sumaré","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2761,"a":"Fwd: Relatório de Auditoria da Tailer (Mc Donald's) - restaurante e três quiosques","d":"15/05/2026 11:24","m":"2026-05","c":"Shopping Tivoli","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2760,"a":"RE: 1º Orientativa SPH","d":"15/05/2026 11:08","m":"2026-05","c":"SHOPPING PATIO HIGIENOPOLIS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2759,"a":"Nome de usuário trocado","d":"15/05/2026 11:02","m":"2026-05","c":"TEGMA","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":18.1},{"p":2758,"a":"Re: relatorio loja johnny rockets","d":"15/05/2026 10:47","m":"2026-05","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2757,"a":"Re: OCNO: NINC - 13/05/2026","d":"15/05/2026 10:25","m":"2026-05","c":"Shopping Iguatemi São Carlos(Shopping Iguatemi São Carlos)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":3.2},{"p":2756,"a":"RES: OCNO | Confirmação de serviço - Gazit - Shopping Mais - Auditoria","d":"15/05/2026 10:17","m":"2026-05","c":"Shopping Mais","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2755,"a":"RES: Relatorio HSA: 05/2026 - Atualização das lojas","d":"15/05/2026 10:00","m":"2026-05","c":"Shopping Mogi","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2754,"a":"Re: Relatorio Individual: 14/04/2026","d":"15/05/2026 09:54","m":"2026-05","c":"Bosque Fortaleza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2753,"a":"Re: Certificado de participação - Treinamento","d":"15/05/2026 09:48","m":"2026-05","c":"Shopping Center Vale","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2752,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"14/05/2026 15:53","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2751,"a":"RES: Notificação Auditória Alimentar - PÉ DO SUCO","d":"14/05/2026 15:46","m":"2026-05","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2750,"a":"RE: OCNO: Definição de senha","d":"14/05/2026 15:38","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2749,"a":"Re: Relatorio Individual: 13/04/2026","d":"14/05/2026 15:33","m":"2026-05","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2748,"a":"RE: TAILLER HSA - Confirmação de Auditoria – Salvador Norte Shopping","d":"14/05/2026 15:26","m":"2026-05","c":"Salvador Norte Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.1},{"p":2747,"a":"Relatorio Individual","d":"14/05/2026 15:19","m":"2026-05","c":"Shopping Metrô Itaquera","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2746,"a":"Solicitação relação lojas atendidas e divergência de valores","d":"14/05/2026 14:52","m":"2026-05","c":"CONDOMINIO SHOPPING PATIO CHAPECO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2745,"a":"Re: Inclusão novos lojistas plataforma Tailler","d":"14/05/2026 14:50","m":"2026-05","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2744,"a":"Re: OCNO | Confirmação de serviço - Alqia - Pátio Shopping Maceió - Monitoramento","d":"14/05/2026 14:49","m":"2026-05","c":"Shopping Pátio Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2743,"a":"NORMAS DA VIGILÂNCIA SANITÁRIA - SJC","d":"14/05/2026 14:46","m":"2026-05","c":"Colinas Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.1},{"p":2742,"a":"Re: OCNO: Definição de senha","d":"14/05/2026 14:46","m":"2026-05","c":"Shopping Rio Claro","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2741,"a":"Relação de Operações - Araguaia Shopping","d":"14/05/2026 14:42","m":"2026-05","c":"Araguaia SHopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2740,"a":"Re: Relatorio Individual: 07/04/2026","d":"14/05/2026 14:41","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2738,"a":"Re: Relatorio Individual: 09/03/2026","d":"14/05/2026 14:36","m":"2026-05","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2737,"a":"Re: Solicitação de dados no sistema","d":"14/05/2026 14:26","m":"2026-05","c":"Shopping Via Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2736,"a":"Lojista culpa o shopping pela presença de pragas","d":"14/05/2026 14:24","m":"2026-05","c":"RIO 2 SHOPPING","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2735,"a":"Esclarecimento Referente à Notificação – Equipamento Inutilizado","d":"14/05/2026 13:29","m":"2026-05","c":"shopping eldorado(shopping eldorado)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2734,"a":"RES: Relatorio Individual: 27/04/2026","d":"14/05/2026 13:27","m":"2026-05","c":"Shopping Nova Iguaçu","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2733,"a":"Acesso ao portal Tailler","d":"14/05/2026 13:22","m":"2026-05","c":"SHOPPING CAMPO LIMPO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2732,"a":"RE: Relatorio Individual: 27/03/2026","d":"14/05/2026 13:21","m":"2026-05","c":"SHOPPING PARANGABA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2731,"a":"Acesso ao portal Tailler","d":"14/05/2026 13:16","m":"2026-05","c":"Park Shopping Barigui","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2730,"a":"OCNO | Serviço confirmado: Gazit - Shopping Morumbi Town - Orientativa","d":"14/05/2026 13:11","m":"2026-05","c":"Shopping Morumbi Town","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2729,"a":"Re: Relatorio Individual: 18/03/2026","d":"14/05/2026 13:04","m":"2026-05","c":"Shopping Center 3(Shopping Center 3)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2728,"a":"Re: Relatorio Individual: 23/04/2026","d":"14/05/2026 12:56","m":"2026-05","c":"Shopping Morumbi Town","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2727,"a":"Notificação Auditória Alimentar - PÉ DO SUCO","d":"14/05/2026 12:49","m":"2026-05","c":"TIETÊ PLAZA SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2726,"a":"Re: Relatorio Individual: 19/03/2026","d":"14/05/2026 12:47","m":"2026-05","c":"Shopping Center 3(Shopping Center 3)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2725,"a":"Acesso ao portal Tailler","d":"14/05/2026 12:44","m":"2026-05","c":"Shopping Rio Claro","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2724,"a":"Relatorio Individual","d":"14/05/2026 12:39","m":"2026-05","c":"Shopping Cidade SP","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2723,"a":"relatorio loja johnny rockets","d":"14/05/2026 12:35","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2722,"a":"DUVIDAS TEMPERATURA DE EQUIPAMENTOS","d":"14/05/2026 12:30","m":"2026-05","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2721,"a":"ENC: Finalização dos Laudos SST (Saúde e Segurança do trabalho ) - PE DO SUCO SHOOPING TIETE - NAVARRO ENGENHARIA - 2026","d":"14/05/2026 12:28","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2720,"a":"Re: Relatorio Individual: 18/02/2026","d":"14/05/2026 12:14","m":"2026-05","c":"GOLDEN SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2719,"a":"OCNO: NINC - 12/05/2026","d":"14/05/2026 12:09","m":"2026-05","c":"Shopping Granja Vianna","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2718,"a":"RES: Acesso para Lorena","d":"14/05/2026 12:08","m":"2026-05","c":"ASSOCIACAO DO CONDOMINIO DO SHOPPING PATIO PAULIST","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2717,"a":"Acesso ao portal Tailler","d":"14/05/2026 12:07","m":"2026-05","c":"Park Shopping Barigui","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2716,"a":"1º Orientativa SPH","d":"14/05/2026 12:03","m":"2026-05","c":"SHOPPING PATIO HIGIENOPOLIS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2715,"a":"RES: Relatorio Individual: 14/04/2026","d":"14/05/2026 12:02","m":"2026-05","c":"SHOPPING BELA VISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2714,"a":"Fwd: AUDITORIA MANAI GASTRONOMIA DO DIA 07/04/2026","d":"14/05/2026 11:56","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2713,"a":"Fwd: TAILLER HSA - Confirmação de Auditoria – Flamboyant Shopping Cente","d":"14/05/2026 11:45","m":"2026-05","c":"CONDOMINIO FLAMBOYANT SHOPPING CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2712,"a":"Re: Relatorio Individual: 09/04/2026","d":"14/05/2026 11:38","m":"2026-05","c":"Shopping Jundiaí","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2711,"a":"Re: 3° Notificação","d":"14/05/2026 11:33","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2710,"a":"Complexo Matarazzo - Restaurante Lavva","d":"14/05/2026 11:18","m":"2026-05","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2709,"a":"Re: TAILLER/HSA ASSESSORIA - CONTRATO_MENSAL - ABR.26.","d":"14/05/2026 11:10","m":"2026-05","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.3},{"p":2708,"a":"Re: Relatorio Individual: 06/04/2026","d":"14/05/2026 11:02","m":"2026-05","c":"Shopping SP Market","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.3},{"p":2707,"a":"Re: Relatorio Individual: 09/01/2026","d":"14/05/2026 10:55","m":"2026-05","c":"Shopping Parque das Bandeiras","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.3},{"p":2706,"a":"Re: Relatorio Individual: 07/04/2026","d":"14/05/2026 10:38","m":"2026-05","c":"ASSOCIACAO DO CONDOMINIO DO SHOPPING PATIO PAULIST","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.3},{"p":2704,"a":"Contestação de pontos do relatório","d":"08/05/2026 18:16","m":"2026-05","c":"CONDOMINIO VIA PARQUE SHOPPING CENTER","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2703,"a":"Problemas no portal","d":"08/05/2026 14:34","m":"2026-05","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2702,"a":"Problemas no portal","d":"08/05/2026 11:04","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2701,"a":"Acesso ao portal","d":"08/05/2026 10:25","m":"2026-05","c":"Plaza Niterói(Plaza Niterói)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2700,"a":"Problemas no portal","d":"07/05/2026 16:17","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2699,"a":"Dúvidas na interação dos Planos de Ação","d":"07/05/2026 10:18","m":"2026-05","c":"TEGMA","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2698,"a":"Acesso ao portal","d":"05/05/2026 16:51","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2697,"a":"Dificuldade na interação dos Planos de Ação","d":"04/05/2026 14:10","m":"2026-05","c":"TEGMA","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"DÚVIDAS","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2696,"a":"Acesso ao portal","d":"04/05/2026 12:45","m":"2026-05","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2695,"a":"Acesso ao portal","d":"04/05/2026 12:38","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2694,"a":"Acesso ao portal","d":"30/04/2026 08:36","m":"2026-04","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2693,"a":"Alteração do título do gráfico","d":"30/04/2026 08:35","m":"2026-04","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2692,"a":"Acesso ao portal","d":"28/04/2026 13:06","m":"2026-04","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2691,"a":"Acesso ao portal","d":"28/04/2026 12:56","m":"2026-04","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2690,"a":"Loja fechada pela vigilância","d":"23/04/2026 07:31","m":"2026-04","c":"Shopping Nova Iguaçu","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2689,"a":"Relatorio Individual","d":"20/04/2026 15:11","m":"2026-04","c":"Shopping Tivoli","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2688,"a":"Duvida coba assepsia","d":"20/04/2026 14:58","m":"2026-04","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":28.1},{"p":2687,"a":"Relatorio Individual","d":"20/04/2026 14:56","m":"2026-04","c":"CONDOMINIO IGUATEMI ESPLANADA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2686,"a":"Relatorio Individual","d":"20/04/2026 14:53","m":"2026-04","c":"IGUATEMI JK","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2685,"a":"Amaciador de carne","d":"20/04/2026 14:52","m":"2026-04","c":"Shopping Rio Claro","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2684,"a":"Relatorio Individual","d":"20/04/2026 14:46","m":"2026-04","c":"SHOPPING PATIO PAULISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.9},{"p":2683,"a":"Acesso ao portal Tailler","d":"20/04/2026 14:43","m":"2026-04","c":"Shopping Parque Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2682,"a":"Relatorio Individual","d":"20/04/2026 14:38","m":"2026-04","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"ADMINISTRATIVO","dep":"ADMINISTRATIVO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2681,"a":"Relatorio Individual","d":"20/04/2026 14:33","m":"2026-04","c":"Shopping Parque Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2680,"a":"RELATÓRIO DE VISTORIA DE HIGIENE ALIMENTAR.","d":"13/04/2026 13:34","m":"2026-04","c":"CONDOMINIO CONTINENTE PARK SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2679,"a":"Relatório","d":"13/04/2026 13:26","m":"2026-04","c":"Morumbi Corporate","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2678,"a":"Relatorio Individual","d":"13/04/2026 13:22","m":"2026-04","c":"SHOPPING CENTER IGUATEMI CAMPINAS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2677,"a":"Re: Auditoria Bar do Alemão - Shopping West Plaza","d":"13/04/2026 13:08","m":"2026-04","c":"WEST PLAZA SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2676,"a":"Relatorio Gerencial","d":"13/04/2026 12:57","m":"2026-04","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2675,"a":"Acesso ao portal Tailler","d":"13/04/2026 12:50","m":"2026-04","c":"SHOPPING TABOÃO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2674,"a":"Acesso ao portal Tailler","d":"13/04/2026 12:10","m":"2026-04","c":"SHOPPING PATIO PAULISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2672,"a":"Relatorio Individual:","d":"13/04/2026 11:51","m":"2026-04","c":"CONDOMINIO SHOPPING CENTER IGUATEMI ALPHAVILLE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2671,"a":"Divergência de resultado - Diadema","d":"13/04/2026 11:39","m":"2026-04","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2670,"a":"Relatorio Gerencial","d":"13/04/2026 11:36","m":"2026-04","c":"NORTH SHOPPING JOQUEI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2669,"a":"Relatorio Individual","d":"13/04/2026 11:34","m":"2026-04","c":"CONDOMINIO FLAMBOYANT SHOPPING CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2668,"a":"Contestação no apontamento da NINC e do relatório","d":"02/04/2026 11:13","m":"2026-04","c":"Rio Sul - RJ","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0}];
+
+const MONTH_KEY_TO_LABEL = { "2026-01": "jan/2026", "2026-02": "fev/2026", "2026-03": "mar/2026", "2026-04": "abr/2026", "2026-05": "mai/2026", "2026-06": "jun/2026" };
+
+function fmt(n) { return n.toLocaleString('pt-BR'); }
+
+// ---------- Modal (drill-down ticket list) ----------
+const modalOverlay = document.getElementById('modalOverlay');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+const modalClose = document.getElementById('modalClose');
+
+function openModal(title, records) {
+  modalTitle.textContent = `${title} (${records.length})`;
+  if (!records.length) {
+    modalBody.innerHTML = '<div class="modal-empty">Nenhum chamado encontrado.</div>';
+  } else {
+    const sorted = [...records].sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+    modalBody.innerHTML = `
+      <table class="ticket-table">
+        <thead>
+          <tr>
+            <th>Protocolo</th><th>Assunto</th><th>Cliente</th><th>Atendente</th>
+            <th>Categoria</th><th>Situação</th><th>Data</th><th>Dias p/ resolução</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(r => `
+            <tr>
+              <td class="num">${r.p ?? ''}</td>
+              <td>${escapeHtml(r.a)}</td>
+              <td>${escapeHtml(r.c)}</td>
+              <td>${escapeHtml(r.at)}</td>
+              <td>${escapeHtml(r.cat)}</td>
+              <td>${escapeHtml(r.s)}</td>
+              <td class="num">${r.d || ''}</td>
+              <td class="num">${r.s === 'Finalizado' ? r.t.toString().replace('.', ',') : '—'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+  modalOverlay.classList.add('show');
+}
+function closeModal() { modalOverlay.classList.remove('show'); }
+function escapeHtml(s) {
+  return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+modalClose.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ---------- KPI row ----------
+function renderKPIs() {
+  const tiles = [
+    { label: 'Total de Chamados', value: fmt(DATA.total), filter: () => RECORDS, title: 'Todos os Chamados' },
+    { label: 'Finalizados', value: fmt(DATA.finalizados), filter: () => RECORDS.filter(r => r.s === 'Finalizado'), title: 'Chamados Finalizados' },
+    { label: 'Em Aberto / Andamento', value: fmt(DATA.em_aberto), filter: () => RECORDS.filter(r => r.s !== 'Finalizado'), title: 'Chamados em Aberto / Andamento' },
+    { label: '% Finalizados', value: DATA.pct_finalizados.toString().replace('.', ',') + '%', good: true },
+    { label: 'Tempo Médio de Resolução', value: DATA.tempo_medio.toString().replace('.', ',') + ' dias' },
+    { label: 'Clientes Atendidos', value: fmt(DATA.clientes_atendidos) },
+  ];
+  const row = document.getElementById('kpiRow');
+  row.innerHTML = tiles.map((t, i) => `
+    <div class="stat-tile${t.filter ? ' clickable' : ''}" data-idx="${i}">
+      <div class="label">${t.label}</div>
+      <div class="value${t.good ? ' good' : ''}">${t.value}</div>
+    </div>`).join('');
+  row.querySelectorAll('.stat-tile.clickable').forEach(el => {
+    const t = tiles[Number(el.dataset.idx)];
+    el.addEventListener('click', () => openModal(t.title, t.filter()));
+  });
+}
+
+// ---------- Horizontal bar chart (single hue, magnitude comparison) ----------
+function renderBarChart(containerId, dataObj, opts) {
+  opts = opts || {};
+  const color = opts.color || 'var(--series-1)';
+  const suffix = opts.suffix || '';
+  const entries = Object.entries(dataObj).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...entries.map(e => e[1]));
+  const container = document.getElementById(containerId);
+  container.innerHTML = entries.map(([label, value]) => {
+    const pct = max > 0 ? (value / max) * 100 : 0;
+    const valueText = (typeof value === 'number' && !Number.isInteger(value)) ? value.toString().replace('.', ',') : fmt(value);
+    return `
+    <div class="bar-row${opts.field ? ' clickable' : ''}" data-label="${label.replace(/"/g,'&quot;')}">
+      <div class="bar-label" title="${label.replace(/"/g,'&quot;')}">${label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%; background:${color};"></div>
+      </div>
+      <div class="bar-value">${valueText}${suffix}</div>
+    </div>`;
+  }).join('');
+  if (opts.field) {
+    container.querySelectorAll('.bar-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const label = row.dataset.label;
+        let filtered = RECORDS.filter(r => r[opts.field] === label);
+        if (opts.extraFilter) filtered = filtered.filter(opts.extraFilter);
+        openModal(`${opts.titlePrefix || ''}${label}`, filtered);
+      });
+    });
+  }
+}
+
+// ---------- Stacked bar (status, part-to-whole, categorical) ----------
+function renderStatusStack() {
+  const colors = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
+  const entries = Object.entries(DATA.status);
+  const total = entries.reduce((s, [,v]) => s + v, 0);
+  const wrap = document.getElementById('statusStack');
+  const stackHtml = entries.map(([label, value], i) => {
+    const pct = (value / total) * 100;
+    return `<div class="stack-seg clickable" data-label="${label.replace(/"/g,'&quot;')}"
+      style="width:${pct}%; background:${colors[i % colors.length]}; margin-right:${i < entries.length-1 ? '2px' : '0'};"></div>`;
+  }).join('');
+  const legendHtml = entries.map(([label, value], i) => {
+    const pct = ((value/total)*100).toFixed(1).replace('.', ',');
+    return `<div class="legend-item clickable" data-label="${label.replace(/"/g,'&quot;')}"><span class="legend-swatch" style="background:${colors[i % colors.length]}"></span>${label} — <b>${value}</b> (${pct}%)</div>`;
+  }).join('');
+  wrap.innerHTML = `<div class="stack-wrap">${stackHtml}</div><div class="stack-legend">${legendHtml}</div>`;
+  wrap.querySelectorAll('.stack-seg, .legend-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const label = el.dataset.label;
+      openModal(`Situação: ${label}`, RECORDS.filter(r => r.s === label));
+    });
+  });
+}
+
+// ---------- Line chart (trend over time) ----------
+function renderLineChart(containerId, dataObj) {
+  const entries = Object.entries(dataObj);
+  const values = entries.map(e => e[1]);
+  const max = Math.max(...values);
+  const niceMax = Math.ceil(max / 20) * 20 || 10;
+
+  const container = document.getElementById(containerId);
+  // Measure actual pixel width so the viewBox is 1:1 with rendered pixels (no distortion, no font-size scaling surprises).
+  const w = Math.max(320, Math.round(container.clientWidth || container.getBoundingClientRect().width || 480));
+  const h = 220;
+  const padL = 30, padR = 12, padT = 28, padB = 24;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const stepX = plotW / (entries.length - 1);
+  const points = entries.map((e, i) => {
+    const x = padL + i * stepX;
+    const y = padT + plotH - (e[1] / niceMax) * plotH;
+    return { x, y, label: e[0], value: e[1] };
+  });
+  const pathD = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+    const y = padT + plotH * f;
+    const val = Math.round(niceMax * (1 - f));
+    return `<line class="line-gridline" x1="${padL}" x2="${w-padR}" y1="${y}" y2="${y}" />
+      <text class="line-axis-label" x="${padL - 8}" y="${y+3}" text-anchor="end">${val}</text>`;
+  }).join('');
+  const xLabels = points.map(p => `<text class="line-axis-label" x="${p.x}" y="${h-6}" text-anchor="middle">${p.label.split('/')[0]}</text>`).join('');
+  const dots = points.map(p => `<circle class="line-dot" cx="${p.x}" cy="${p.y}" r="4" data-label="${p.label}" style="cursor:pointer;" />`).join('');
+  // Small, fixed dataset (6 months) — labeling every point is readable here and is what makes the
+  // trend usable at a glance; clamp each label's y so it never collides with the top gridline/axis text.
+  const valueLabels = points.map(p => {
+    const ly = Math.max(padT - 10, p.y - 10);
+    return `<text class="line-value-label" x="${p.x}" y="${ly}" text-anchor="middle">${p.value}</text>`;
+  }).join('');
+
+  container.innerHTML = `
+    <svg class="line-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="width:100%; height:${h}px;">
+      ${gridLines}
+      <path class="line-path" d="${pathD}" />
+      ${dots}
+      ${valueLabels}
+      ${xLabels}
+    </svg>`;
+  container.querySelectorAll('.line-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const label = dot.dataset.label;
+      const monthKey = Object.keys(MONTH_KEY_TO_LABEL).find(k => MONTH_KEY_TO_LABEL[k] === label);
+      openModal(`Chamados de ${label}`, RECORDS.filter(r => r.m === monthKey));
+    });
+  });
+}
+
+renderKPIs();
+renderStatusStack();
+renderLineChart('evolucaoChart', DATA.evolucao_mensal);
+renderBarChart('deptoChart', DATA.depto, { color: 'var(--series-1)', field: 'dep', titlePrefix: 'Departamento: ' });
+renderBarChart('categoriaChart', DATA.categoria, { color: 'var(--series-1)', field: 'cat', titlePrefix: 'Categoria: ' });
+renderBarChart('tempoChart', DATA.tempo_medio_depto, { color: 'var(--series-1)', suffix: ' d', field: 'dep', titlePrefix: 'Finalizados — Departamento: ', extraFilter: r => r.s === 'Finalizado' });
+renderBarChart('atendenteChart', DATA.atendente, { color: 'var(--series-1)', field: 'at', titlePrefix: 'Atendente/Equipe: ' });
+renderBarChart('clientesChart', DATA.top_clientes, { color: 'var(--series-1)', field: 'c', titlePrefix: 'Cliente: ' });
+
+// theme toggle
+const root = document.documentElement;
+const btn = document.getElementById('themeToggle');
+function applyThemeLabel() {
+  const t = root.getAttribute('data-theme');
+  btn.textContent = t === 'dark' ? 'Modo claro' : 'Modo escuro';
+}
+btn.addEventListener('click', () => {
+  const current = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+  applyThemeLabel();
+});
+applyThemeLabel();
+</script>
+</body>
+</html>
