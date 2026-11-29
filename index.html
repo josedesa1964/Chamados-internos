@@ -2,615 +2,302 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard de Chamados Internos — 1º Semestre 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard de Chamados HSA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
-  :root { color-scheme: light; }
-  .viz-root {
-    --surface-1:      #fcfcfb;
-    --page:           #f9f9f7;
-    --text-primary:   #0b0b0b;
-    --text-secondary: #52514e;
-    --muted:          #898781;
-    --grid:           #e1e0d9;
-    --baseline:       #c3c2b7;
-    --border:         rgba(11,11,11,0.10);
-    --success:        #006300;
-    --series-1:       #2a78d6; /* blue */
-    --series-2:       #eb6834; /* orange */
-    --series-3:       #1baf7a; /* aqua */
-    --series-4:       #eda100; /* yellow */
-    --series-6:       #008300; /* green */
-    --series-7:       #4a3aa7; /* violet */
-    --series-8:       #e34948; /* red */
+  :root {
+    --navy: #0D1230; --navy-2: #2A3157; --navy-3: #5A6185; --navy-4: #A3A8C2;
+    --gold: #E0A817; --gold-2: #EBC55E; --gold-3: #F5E2AE;
+    --green: #708A6B; --green-2: #9DB199; --green-3: #CCD8C9;
+    --bg: #F4F5F8; --card: #FFFFFF; --line: #E2E4EC; --text: #1B1F35; --muted: #6B7090;
+    --red: #9C3D2E;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:where(:not([data-theme="light"])) .viz-root {
-      color-scheme: dark;
-      --surface-1:      #1a1a19;
-      --page:           #0d0d0d;
-      --text-primary:   #ffffff;
-      --text-secondary: #c3c2b7;
-      --muted:          #898781;
-      --grid:           #2c2c2a;
-      --baseline:       #383835;
-      --border:         rgba(255,255,255,0.10);
-      --success:        #0ca30c;
-      --series-1:       #3987e5;
-      --series-2:       #d95926;
-      --series-3:       #199e70;
-      --series-4:       #c98500;
-      --series-6:       #008300;
-      --series-7:       #9085e9;
-      --series-8:       #e66767;
-    }
-  }
-  :root[data-theme="dark"] .viz-root {
-    color-scheme: dark;
-    --surface-1:      #1a1a19;
-    --page:           #0d0d0d;
-    --text-primary:   #ffffff;
-    --text-secondary: #c3c2b7;
-    --muted:          #898781;
-    --grid:           #2c2c2a;
-    --baseline:       #383835;
-    --border:         rgba(255,255,255,0.10);
-    --success:        #0ca30c;
-    --series-1:       #3987e5;
-    --series-2:       #d95926;
-    --series-3:       #199e70;
-    --series-4:       #c98500;
-    --series-6:       #008300;
-    --series-7:       #9085e9;
-    --series-8:       #e66767;
-  }
-
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: #f9f9f7;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: #0b0b0b;
-  }
-  @media (prefers-color-scheme: dark) {
-    html:not([data-theme="light"]) body { background: #0d0d0d; color: #ffffff; }
-  }
-  html[data-theme="dark"] body { background: #0d0d0d; color: #ffffff; }
-  .viz-root { padding: 28px 32px 56px; max-width: 1320px; margin: 0 auto; }
-
-  header.dash-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-  }
-  header.dash-header h1 {
-    font-size: 26px;
-    font-weight: 700;
-    margin: 0 0 4px;
-  }
-  header.dash-header p.subtitle {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 14px;
-  }
-  .theme-toggle {
-    border: 1px solid var(--border);
-    background: var(--surface-1);
-    color: var(--text-secondary);
-    border-radius: 8px;
-    padding: 7px 12px;
-    font-size: 13px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .theme-toggle:hover { color: var(--text-primary); }
-
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-  @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
-
-  .stat-tile {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .stat-tile .label {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-    line-height: 1.3;
-  }
-  .stat-tile .value {
-    font-size: 28px;
-    font-weight: 700;
-    font-variant-numeric: proportional-nums;
-  }
-  .stat-tile .value.good { color: var(--success); }
-
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-
-  .card {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px 16px;
-  }
-  .card h2 {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0 0 2px;
-  }
-  .card .card-sub {
-    font-size: 12px;
-    color: var(--muted);
-    margin: 0 0 14px;
-  }
-
-  /* Bar chart (horizontal) — label | track (fill only) | value (fixed column, always aligned) */
-  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .bar-row:last-child { margin-bottom: 0; }
-  .bar-label {
-    width: 170px;
-    flex: 0 0 170px;
-    font-size: 12.5px;
-    color: var(--text-secondary);
-    text-align: right;
-    padding-right: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .bar-track { flex: 1; position: relative; height: 20px; min-width: 0; }
-  .bar-fill {
-    height: 20px;
-    border-radius: 4px;
-    background: var(--series-1);
-    min-width: 3px;
-    max-width: 100%;
-    transition: filter 0.15s;
-  }
-  .bar-row:hover .bar-fill { filter: brightness(1.08); }
-  .bar-value {
-    flex: 0 0 auto;
-    width: 56px;
-    text-align: left;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  /* Stacked bar (status) */
-  .stack-wrap { display: flex; height: 32px; border-radius: 6px; overflow: hidden; }
-  .stack-seg { height: 100%; position: relative; }
-  .stack-legend { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 14px; }
-  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
-  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
-  .legend-item b { color: var(--text-primary); font-weight: 700; }
-
-  /* Line chart */
-  .line-chart-wrap { position: relative; }
-  svg.line-svg { display: block; }
-  .line-path { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .line-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
-  .line-gridline { stroke: var(--grid); stroke-width: 1; }
-  .line-axis-label { fill: var(--muted); font-size: 11px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .line-value-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-
-  /* Clickable affordance (drill-down to ticket list) */
-  .clickable { cursor: pointer; }
-  .stat-tile.clickable:hover,
-  .bar-row.clickable:hover .bar-fill,
-  .stack-seg.clickable:hover {
-    filter: brightness(1.1);
-  }
-  .stat-tile.clickable:hover { border-color: var(--series-1); }
-  .bar-row.clickable:hover .bar-label { color: var(--text-primary); }
-
-  /* Modal (drill-down ticket list) */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(11,11,11,0.45);
-    display: none;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 5vh 20px;
-    z-index: 100;
-  }
-  .modal-overlay.show { display: flex; }
-  .modal-box {
-    background: var(--surface-1);
-    color: var(--text-primary);
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    width: 100%;
-    max-width: 980px;
-    max-height: 88vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
-  }
-  .modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-    flex: none;
-  }
-  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
-  .modal-close {
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--text-secondary);
-    border-radius: 8px;
-    width: 30px;
-    height: 30px;
-    font-size: 16px;
-    cursor: pointer;
-    flex: none;
-  }
-  .modal-close:hover { color: var(--text-primary); }
-  .modal-body { overflow: auto; padding: 0 20px 20px; }
-  table.ticket-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  table.ticket-table th {
-    position: sticky; top: 0;
-    background: var(--surface-1);
-    text-align: left;
-    color: var(--muted);
-    font-weight: 600;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  table.ticket-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-    vertical-align: top;
-  }
-  table.ticket-table tr:last-child td { border-bottom: none; }
-  table.ticket-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .modal-empty { padding: 30px 0; text-align: center; color: var(--muted); font-size: 13px; }
-
-  .footnote {
-    margin-top: 20px;
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.6;
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
-  }
-  .footnote a { color: var(--text-secondary); }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+  header { background: var(--navy); color: #fff; padding: 22px 32px; display: flex;
+           justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;
+           border-bottom: 4px solid var(--gold); }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  header .sub { color: var(--navy-4); font-size: 13px; margin-top: 4px; }
+  header .ref { color: var(--gold); font-size: 13px; text-align: right; }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 32px 40px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: var(--card);
+             border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; }
+  .filters label { display: flex; flex-direction: column; font-size: 11px; color: var(--muted);
+                   text-transform: uppercase; letter-spacing: .04em; gap: 4px; }
+  .filters select, .filters input { font: inherit; padding: 6px 8px; border: 1px solid var(--line);
+                   border-radius: 6px; min-width: 150px; background: #fff; color: var(--text); }
+  .filters button { font: inherit; padding: 7px 14px; border: 1px solid var(--navy); background: #fff;
+                    color: var(--navy); border-radius: 6px; cursor: pointer; }
+  .filters button:hover { background: var(--navy); color: #fff; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px;
+         border-top: 3px solid var(--navy); }
+  .kpi.gold { border-top-color: var(--gold); } .kpi.green { border-top-color: var(--green); }
+  .kpi.red { border-top-color: var(--red); }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .kpi .val { font-size: 28px; font-weight: 600; margin-top: 6px; color: var(--navy); }
+  .kpi .det { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
+  .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  .card h2 { font-size: 14px; margin: 0 0 2px; color: var(--navy); font-weight: 600; }
+  .card .hint { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .chart { position: relative; height: 280px; }
+  .wide { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase;
+       letter-spacing: .04em; padding: 8px; border-bottom: 2px solid var(--line); cursor: pointer;
+       white-space: nowrap; position: sticky; top: 0; background: #fff; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  .tbl-wrap { max-height: 520px; overflow: auto; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; white-space: nowrap; }
+  .tag.ok { background: var(--green-3); color: #3E5239; }
+  .tag.late { background: #F1D9D4; color: var(--red); }
+  .tag.open { background: var(--gold-3); color: #7A5B08; }
+  .tag.neutral { background: #ECEDF2; color: var(--muted); }
+  .tbl-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tbl-head input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; width: 260px; }
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .bar-cell span.b { height: 8px; background: var(--gold); border-radius: 4px; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { main { padding: 16px; } header { padding: 18px 16px; } .kpis { grid-template-columns: 1fr; }
+    .tbl-head input { width: 100%; } }
 </style>
 </head>
 <body>
-<div class="viz-root" data-palette="#2a78d6,#eb6834,#1baf7a,#eda100,#e87ba4,#008300,#4a3aa7,#e34948">
-
-  <header class="dash-header">
-    <div>
-      <h1>Dashboard de Chamados Internos</h1>
-      <p class="subtitle" id="subtitle">1º Semestre 2026 · Período de 09/01/2026 a 10/06/2026</p>
-    </div>
-    <button class="theme-toggle" id="themeToggle" type="button">Modo escuro</button>
-  </header>
-
-  <section class="kpi-row" id="kpiRow"></section>
-
-  <section class="grid-2">
-    <div class="card">
-      <h2>Chamados por Situação</h2>
-      <p class="card-sub">Distribuição de todos os 292 chamados do semestre</p>
-      <div id="statusStack"></div>
-    </div>
-    <div class="card">
-      <h2>Evolução Mensal de Chamados</h2>
-      <p class="card-sub">Volume de chamados abertos por mês</p>
-      <div class="line-chart-wrap" id="evolucaoChart"></div>
-    </div>
-  </section>
-
-  <section class="grid-2">
-    <div class="card">
-      <h2>Chamados por Departamento</h2>
-      <p class="card-sub">Total de chamados atendidos por departamento</p>
-      <div id="deptoChart"></div>
-    </div>
-    <div class="card">
-      <h2>Chamados por Categoria</h2>
-      <p class="card-sub">Classificação dos chamados abertos</p>
-      <div id="categoriaChart"></div>
-    </div>
-  </section>
-
-  <section class="grid-2">
-    <div class="card">
-      <h2>Tempo Médio de Resolução por Departamento</h2>
-      <p class="card-sub">Dias entre abertura e finalização (chamados finalizados)</p>
-      <div id="tempoChart"></div>
-    </div>
-    <div class="card">
-      <h2>Chamados por Atendente / Equipe</h2>
-      <p class="card-sub">Volume atendido por equipe responsável</p>
-      <div id="atendenteChart"></div>
-    </div>
-  </section>
-
-  <section class="grid-2" style="grid-template-columns: 1fr;">
-    <div class="card">
-      <h2>Top 10 Clientes por Volume de Chamados</h2>
-      <p class="card-sub">Clientes com maior número de chamados abertos no semestre</p>
-      <div id="clientesChart"></div>
-    </div>
-  </section>
-
-  <p class="footnote">
-    Dados extraídos da planilha de chamados internos (1º semestre de 2026), 292 registros.
-    Clique em qualquer indicador, barra, segmento ou ponto do gráfico para ver a lista de chamados correspondente.
-    Este dashboard é uma foto do período informado; para atualização automática ligada a uma planilha Google,
-    compartilhe o link da planilha publicada e o dashboard passa a carregar os dados ao vivo.
-  </p>
-
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3 id="modalTitle">Chamados</h3>
-        <button class="modal-close" id="modalClose" type="button" aria-label="Fechar">&times;</button>
-      </div>
-      <div class="modal-body" id="modalBody"></div>
-    </div>
+<header>
+  <div>
+    <h1>Dashboard de Chamados HSA</h1>
+    <div class="sub" id="periodo"></div>
+  </div>
+  <div class="ref"><a href="1-semestre-2026.html" style="color:#A3A8C2">1º semestre 2026 (sistema anterior)</a><br>Base exportada do Sistema de Chamados em 28/11/2026</div>
+</header>
+<main>
+  <div class="filters">
+    <label>Mês <select id="f-mes"></select></label>
+    <label>Categoria <select id="f-cat"></select></label>
+    <label>Origem <select id="f-ori"></select></label>
+    <label>Situação <select id="f-sit">
+      <option value="">Todas</option><option value="c">Concluídos</option><option value="a">Em aberto</option>
+    </select></label>
+    <label>Solicitante <select id="f-sol"></select></label>
+    <label>Atendente <select id="f-at"></select></label>
+    <button id="limpar">Limpar filtros</button>
   </div>
 
-</div>
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Total de chamados</div><div class="val" id="k-total"></div><div class="det" id="k-total-d"></div></div>
+    <div class="kpi green"><div class="lbl">Concluídos</div><div class="val" id="k-conc"></div><div class="det" id="k-conc-d"></div></div>
+    <div class="kpi gold"><div class="lbl">Em aberto</div><div class="val" id="k-ab"></div><div class="det" id="k-ab-d"></div></div>
+    <div class="kpi"><div class="lbl">Tempo de resolução (mediana)</div><div class="val" id="k-tempo"></div><div class="det" id="k-tempo-d"></div></div>
+    <div class="kpi" id="k-sla-card"><div class="lbl">Resolvidos dentro do SLA</div><div class="val" id="k-sla"></div><div class="det" id="k-sla-d"></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card wide"><h2>Chamados abertos por semana</h2><div class="hint">Semana de abertura (segunda-feira), separado pela situação atual</div><div class="chart"><canvas id="c-semana"></canvas></div></div>
+    <div class="card"><h2>Por categoria</h2><div class="hint">Clique numa barra para filtrar</div><div class="chart"><canvas id="c-cat"></canvas></div></div>
+    <div class="card"><h2>Por origem</h2><div class="hint">Canal pelo qual o chamado chegou. Clique numa barra para filtrar</div><div class="chart"><canvas id="c-ori"></canvas></div></div>
+    <div class="card"><h2>Cumprimento do SLA por mês</h2><div class="hint">Resolvidos dentro ou fora do prazo, e abertos com prazo vencido</div><div class="chart"><canvas id="c-sla"></canvas></div></div>
+    <div class="card"><h2>Tempo de resolução por categoria</h2><div class="hint">Mediana, em dias, da abertura à resolução</div><div class="chart"><canvas id="c-tempo"></canvas></div></div>
+    <div class="card"><h2>Por solicitante</h2><div class="hint">Quem registrou o chamado no sistema</div><div class="tbl-wrap" style="max-height:300px"><table id="t-sol"></table></div></div>
+    <div class="card"><h2>Por atendente</h2><div class="hint">Responsável pelo atendimento</div><div class="tbl-wrap" style="max-height:300px"><table id="t-at"></table></div></div>
+  </div>
+
+  <div class="card">
+    <div class="tbl-head">
+      <div><h2>Detalhe dos chamados</h2><div class="hint" id="t-count"></div></div>
+      <input id="busca" placeholder="Buscar protocolo ou título">
+    </div>
+    <div class="tbl-wrap"><table id="t-det"></table></div>
+  </div>
+</main>
 
 <script>
-const DATA = {
-  total: 292, finalizados: 269, em_aberto: 23, pct_finalizados: 92.1, tempo_medio: 3.9, clientes_atendidos: 132,
-  status: {
-    "Finalizado": 269,
-    "Aguardando aprovação de finalização do gerente": 15,
-    "Respondido, aguardando resposta do cliente": 4,
-    "Aguardando interação do atendente": 4
-  },
-  depto: { "TÉCNICO": 271, "ADMINISTRATIVO": 13, "TECNOLOGIA": 8 },
-  categoria: {
-    "SOLICITAÇÃO": 160, "DÚVIDAS": 53, "SISTEMA": 36, "CONTESTAÇÃO": 32,
-    "MELHORIAS": 4, "RECLAMAÇÃO": 4, "ELOGIOS": 2, "SUGESTÃO": 1
-  },
-  atendente: { "SUPORTE TÉCNICO": 236, "GERENCIA RIO DE JANEIRO": 37, "GERENCIA TÉCNICA": 9, "TECNOLOGIA": 7, "ADMINISTRATIVO": 3 },
-  evolucao_mensal: { "jan/2026": 55, "fev/2026": 35, "mar/2026": 89, "abr/2026": 26, "mai/2026": 86, "jun/2026": 1 },
-  tempo_medio_depto: { "TÉCNICO": 3.0, "ADMINISTRATIVO": 1.2, "TECNOLOGIA": 67.9 },
-  top_clientes: {
-    "SHOPEE": 16, "cliente não identificado": 11, "Frango Assado": 9,
-    "Lojista Shopp.(Lojista Shopp.)": 8, "GRUPO HSA(GRUPO HSA)": 7,
-    "Shopping Internacional Guarulhos": 7, "Parque Capivari": 7, "UOL(UOL)": 5,
-    "Shopping Iguatemi Rio Sul": 4, "SHOPPING CENTER IGUATEMI": 4
-  }
-};
+const RECORDS = [{"p": "HSA-3341", "t": "Caroline Teixeira qua., 25 de nov., 21:15 (há 2 dias) para mim, olea@olea.com.br…", "s": "Aguardando Resposta", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-27T14:57:57", "sla": "2026-11-28T14:57:57", "r": null}, {"p": "HSA-3340", "t": "Cê Que Sabe qui., 26 de nov., 15:49 (há 23 horas) para mim Não consegui acessar.…", "s": "Aguardando Resposta", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-27T14:52:31", "sla": "2026-11-28T14:52:31", "r": null}, {"p": "HSA-3339", "t": "Bauru Sucos SA ter., 24 de nov., 16:18 (há 2 dias) para mim Olá, boa tarde. Tudo…", "s": "Resolvido", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-26T17:38:18", "sla": "2026-11-27T17:38:18", "r": "2026-11-26T17:38:51"}, {"p": "HSA-3338", "t": "Ajuda Solicitação de ajuda - Resposta Obrigado por entrar em contato. Segue resp…", "s": "Aguardando Resposta", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Portal", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-26T17:34:33", "sla": "2026-11-27T17:34:33", "r": null}, {"p": "HSA-3337", "t": "Itens base relatórios de vistoria External Caixa de entrada Laura Marins Maia 25…", "s": "Resolvido", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-26T15:51:06", "sla": "2026-11-27T15:51:06", "r": "2026-11-26T15:52:15"}, {"p": "HSA-3336", "t": "Ajuda Solicitação de ajuda - Resposta Obrigado por entrar em contato. Segue resp…", "s": "Aguardando Resposta", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Portal", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-26T15:33:00", "sla": "2026-11-27T15:33:00", "r": null}, {"p": "HSA-3335", "t": "Silveira, Edna 14:36 (há 35 minutos) para mim Boa Tarde,&nbsp; Poderiam retirar …", "s": "Resolvido", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-26T15:13:09", "sla": "2026-11-27T15:13:09", "r": "2026-11-26T15:13:45"}, {"p": "HSA-3334", "t": "Cliente não esta conseguindo gerar a base de dados.", "s": "Aberto", "pr": "Média", "c": "Solicitação", "d": "Sistema", "o": "WhatsApp", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-11-26T08:58:33", "sla": "2026-11-27T08:58:33", "r": null}, {"p": "HSA-3333", "t": "O cliente está enfrentando dificuldades para realizar o download dos relatórios …", "s": "Fechado", "pr": "Alta", "c": "Solicitação", "d": "Técnico", "o": "Telefone", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-11-25T16:48:42", "sla": "2026-11-26T16:48:42", "r": "2026-11-27T13:47:18"}, {"p": "HSA-3332", "t": "Alexsandra Rodrigues 14:26 (há 11 minutos) para Nathalia, Depto ---------- Forwa…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-24T14:39:15", "sla": "2026-11-25T14:39:15", "r": "2026-11-25T17:14:34"}, {"p": "HSA-3331", "t": "Aliane Capelasse 23 de nov. de 2026, 18:29 (há 18 horas) para mim, Karla Nathali…", "s": "Aberto", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-11-24T13:17:38", "sla": "2026-11-25T13:17:38", "r": null}, {"p": "HSA-3330", "t": "Leonardo Hashimoto &lt; le.hashimoto@gmail.com &gt; qui., 19 de nov., 17:38 (há …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-23T17:31:41", "sla": "2026-11-24T17:31:41", "r": "2026-11-25T17:14:45"}, {"p": "HSA-3329", "t": "Damaris Campos 21 de nov. de 2026, 13:23 (há 2 dias) para mim, rosa.santos, shai…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-23T17:30:08", "sla": "2026-11-24T17:30:08", "r": "2026-11-24T14:48:45"}, {"p": "HSA-3328", "t": "Sistema OCNO External Caixa de entrada Sara Firmino 20 de nov. de 2026, 09:43 (h…", "s": "Aguardando Resposta", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-23T12:47:10", "sla": "2026-11-24T12:47:10", "r": null}, {"p": "HSA-3327", "t": "Re: Relatorio Individual: 12/11/2026 External Caixa de entrada Karoline Gomes &l…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T12:11:05", "sla": "2026-11-20T12:11:05", "r": "2026-11-23T16:46:02"}, {"p": "HSA-3326", "t": "Renato Manez 18 de nov. de 2026, 16:09 (há 19 horas) para mim Boa tarde... eu nã…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T11:40:51", "sla": "2026-11-20T11:40:51", "r": "2026-11-25T17:15:15"}, {"p": "HSA-3325", "t": "e: Relatorio Individual: 11/11/2026 External Caixa de entrada Vanessa Pereira qu…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T11:20:06", "sla": "2026-11-20T11:20:06", "r": "2026-11-23T16:52:57"}, {"p": "HSA-3324", "t": "Em ter., 17 de nov. de 2026 às 19:18, Contato &lt; contato@damarateconfeitaria.c…", "s": "Resolvido", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T11:12:32", "sla": "2026-11-20T11:12:32", "r": "2026-11-23T16:56:18"}, {"p": "HSA-3323", "t": "Ter um filtro no HSA Help: Chamado aberto por ...(usuário que abriu)", "s": "Aberto", "pr": "Média", "c": "Melhorias", "d": "Sistema", "o": "Não informado", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-11-19T11:08:58", "sla": "2026-11-21T11:08:58", "r": null}, {"p": "HSA-3322", "t": "&nbsp; Em qua., 18 de nov. de 2026 às 08:51, &lt; shopping.pelotas@global-servic…", "s": "Resolvido", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T10:43:08", "sla": "2026-11-20T10:43:08", "r": "2026-11-23T16:55:04"}, {"p": "HSA-3321", "t": "RE: OCNO: Definição de senha External Caixa de entrada claudiao.guarulhos qua., …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T09:37:44", "sla": "2026-11-20T09:37:44", "r": "2026-11-19T09:39:56"}, {"p": "HSA-3320", "t": "Re: OCNO: Notificação Imediata de Não Conformidades (NINC) – Ação Prioritária - …", "s": "Em Atendimento", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T09:34:33", "sla": "2026-11-20T09:34:33", "r": null}, {"p": "HSA-3319", "t": "Em seg., 16 de nov. de 2026 às 18:00, KFC campolimpo &lt; kfccampolimpo@gmail.co…", "s": "Aguardando Resposta", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T09:22:20", "sla": "2026-11-20T09:22:20", "r": null}, {"p": "HSA-3318", "t": "Diego Henrique ter., 17 de nov., 13:10 (há 2 dias) para mim Boa tarde! Não consi…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T09:19:18", "sla": "2026-11-20T09:19:18", "r": "2026-11-19T09:19:43"}, {"p": "HSA-3317", "t": "Natália Borin &lt; natalialeaoborin@gmail.com &gt; ter., 17 de nov., 17:12 (há 2…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-19T09:17:36", "sla": "2026-11-20T09:17:36", "r": "2026-11-19T12:23:48"}, {"p": "HSA-3316", "t": "Mensagem da auditora Ana Beatriz Cabral referente ao cliente Shopee PR01: \"não e…", "s": "Aberto", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-11-17T16:43:12", "sla": "2026-11-17T18:43:12", "r": null}, {"p": "HSA-3315", "t": "Re: Portal Tailler: Acesso e Definir Senha External Caixa de entrada Diego Henri…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-17T15:55:32", "sla": "2026-11-18T15:55:32", "r": "2026-11-18T14:47:32"}, {"p": "HSA-3314", "t": "RES: Relatorio Gerencial: 11/2026 External Caixa de entrada Resumir este e-mail …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-17T15:38:13", "sla": "2026-11-18T15:38:13", "r": "2026-11-18T14:48:11"}, {"p": "HSA-3313", "t": "Re: Relatorio Individual: 10/11/2026 External Caixa de entrada Resumir este e-ma…", "s": "Resolvido", "pr": "Média", "c": "Relatório", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-17T15:23:57", "sla": "2026-11-18T15:23:57", "r": "2026-11-18T14:48:49"}, {"p": "HSA-3312", "t": "RES: Relatorio Gerencial: 11/2026 External Caixa de entrada Resumir este e-mail …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-16T16:29:19", "sla": "2026-11-17T16:29:19", "r": "2026-11-16T16:30:00"}, {"p": "HSA-3311", "t": "Freezer de Açai External Caixa de entrada Chiquinho Campinas 02 sex., 13 de nov.…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-16T13:17:02", "sla": "2026-11-17T13:17:02", "r": "2026-11-18T14:49:57"}, {"p": "HSA-3310", "t": "Contato do shopping relatou reclamação de 2 lojistas em relação a visita de Moni…", "s": "Fechado", "pr": "Alta", "c": "Reclamação", "d": "Técnico", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-11-16T12:17:52", "sla": "2026-11-16T14:17:52", "r": "2026-11-17T11:04:05"}, {"p": "HSA-3309", "t": "BA LAURO DE FREITAS PARQUE SH BAHIA 12:46 (há 55 minutos) para mim Bom dia! Pode…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-12T13:44:25", "sla": "2026-11-13T13:44:25", "r": "2026-11-16T10:28:39"}, {"p": "HSA-3308", "t": "Kelly Bueno 10:16 (há 1 hora) para Depto Eloisa, bom dia tudo bem? Meu acesso às…", "s": "Fechado", "pr": "Alta", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-12T11:53:50", "sla": "2026-11-13T11:53:50", "r": "2026-11-16T10:28:22"}, {"p": "HSA-3307", "t": "Tanto no relatório completo (em anexo) quanto no dashboard, está aparecendo como…", "s": "Aberto", "pr": "Média", "c": "Relatório", "d": "Técnico", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-11-11T16:40:51", "sla": "2026-11-12T16:40:51", "r": null}, {"p": "HSA-3306", "t": "Vanessa Paulo 16:28 (há 5 minutos) para mim Boa tarde!&nbsp; Eu não&nbsp; entend…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-11T16:34:53", "sla": "2026-11-12T16:34:53", "r": "2026-11-16T10:28:01"}, {"p": "HSA-3305", "t": "Nutrição Coco Bambu Jundiaí 13:06 (há 1 hora) para Priscilla, mim Boa Tarde Pess…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-11T15:00:12", "sla": "2026-11-12T15:00:12", "r": "2026-11-12T11:42:45"}, {"p": "HSA-3304", "t": "SUBWAY Passo Fundo Shopping 7 de nov. de 2026, 13:49 (há 2 dias) para mim Não co…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-09T17:23:00", "sla": "2026-11-10T17:23:00", "r": "2026-11-12T11:41:58"}, {"p": "HSA-3303", "t": "Silene Brasileiro dom., 8 de nov., 15:02 (há 1 dia) para mim Podem me reenviar o…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-09T17:15:51", "sla": "2026-11-10T17:15:51", "r": "2026-11-10T14:54:00"}, {"p": "HSA-3302", "t": "Acesso ao Portal External Caixa de entrada SP GUARULHOS MEGA SH INTERNACION 14:5…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-06T16:03:46", "sla": "2026-11-07T16:03:46", "r": "2026-11-09T17:03:09"}, {"p": "HSA-3301", "t": "May Confeitaria 13:59 (há 1 hora) para mim Boa tarde Não estou conseguindo acess…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-06T16:01:02", "sla": "2026-11-07T16:01:02", "r": "2026-11-09T17:03:22"}, {"p": "HSA-3300", "t": "George Mota 5 de nov. de 2026, 16:51 (há 16 horas) para tecnologia, mim, Iandra …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-06T09:17:59", "sla": "2026-11-07T09:17:59", "r": "2026-11-09T17:04:08"}, {"p": "HSA-3299", "t": "Fazenda Express 10:10 (há 2 horas) para mim, restaurantedafazendaexpress Bom Dia…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-05T12:15:16", "sla": "2026-11-06T12:15:16", "r": "2026-11-06T09:17:00"}, {"p": "HSA-3298", "t": "Em qua., 4 de nov. de 2026 às 13:20, Essencial Café &lt; essencial.cafe@outlook.…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-05T12:02:14", "sla": "2026-11-06T12:02:14", "r": "2026-11-05T12:20:41"}, {"p": "HSA-3297", "t": "GERÊNCIA PASTA E BRASA qua., 4 de nov., 21:07 (há 14 horas) para mim Boa Noite; …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-05T11:46:33", "sla": "2026-11-06T11:46:33", "r": "2026-11-06T09:16:37"}, {"p": "HSA-3296", "t": "No relatório de Gestor da Pepsico não estão aparecendo as figuras das Não Confor…", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Técnico", "o": "Não informado", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-11-05T11:02:09", "sla": "2026-11-05T13:02:09", "r": "2026-11-24T11:35:11"}, {"p": "HSA-3295", "t": "Solicitação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Portal", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-04T16:24:19", "sla": "2026-11-05T16:24:19", "r": "2026-11-06T09:16:13"}, {"p": "HSA-3294", "t": "Re: Relatorio Individual: 14/10/2026 External Caixa de entrada Rachel Costa Maio…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-11-03T16:34:28", "sla": "2026-11-04T16:34:28", "r": "2026-11-04T10:38:51"}, {"p": "HSA-3293", "t": "Em seg., 26 de out. de 2026 às 15:47, Talita da Silva Colucci &lt; talita.colucc…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-30T11:49:09", "sla": "2026-10-31T11:49:09", "r": "2026-11-03T11:32:28"}, {"p": "HSA-3292", "t": "De: Camila Meirelles | Café Fazenda Floresta &lt; camila@cafefazenda.com.br &gt;…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-10-30T08:38:29", "sla": "2026-10-31T08:38:29", "r": "2026-11-06T15:18:21"}, {"p": "HSA-3291", "t": "Sistema", "s": "Aberto", "pr": "Média", "c": "Sistema", "d": "Técnico", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-10-29T16:51:08", "sla": "2026-10-29T18:51:08", "r": null}, {"p": "HSA-3290", "t": "Pollyana Carvalho 15:33 (há 14 minutos) para juridico@biomundo.com.br , James, m…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Alexsandra Rodrigues", "a": "2026-10-29T15:48:46", "sla": "2026-10-30T15:48:46", "r": "2026-11-03T11:33:07"}, {"p": "HSA-3289", "t": "Elmar Silva Costa | Partage Shopping Mossoró qua., 28 de out., 18:14 (há 17 hora…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-29T11:21:35", "sla": "2026-10-30T11:21:35", "r": "2026-10-29T15:48:10"}, {"p": "HSA-3288", "t": "MACARRONADA E BRASA EXPRESS 16:51 (há 54 minutos) para mim nao estou encontrando…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-28T17:48:44", "sla": "2026-10-29T17:48:44", "r": "2026-10-29T15:02:15"}, {"p": "HSA-3287", "t": "Responsavel pela loja fez o elogio a nossa colaboradora via whats app para coord…", "s": "Fechado", "pr": "Média", "c": "Elogios", "d": "Técnico", "o": "WhatsApp", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-28T17:44:55", "sla": "2026-10-30T17:44:55", "r": "2026-10-28T17:51:29"}, {"p": "HSA-3286", "t": "Mundo Verde Salvador Shop seg., 26 de out., 12:40 (há 2 dias) para mim, mvsalvad…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-28T11:49:34", "sla": "2026-10-29T11:49:34", "r": "2026-10-29T15:01:45"}, {"p": "HSA-3285", "t": "Katiane Aparecida dos Santos 10:10 (há 1 hora) para mim, ca.silvaoliveira Bom di…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-28T11:26:11", "sla": "2026-10-29T11:26:11", "r": "2026-10-28T11:26:47"}, {"p": "HSA-3284", "t": "Spoleto.Italiana.Brasiliana Spoleto ter., 27 de out., 15:07 (há 20 horas) para m…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-28T11:18:34", "sla": "2026-10-29T11:18:34", "r": "2026-10-29T14:50:58"}, {"p": "HSA-3283", "t": "Em sex., 23 de out. de 2026 às 20:36, Francieli Lima de Oliveira Dantas &lt; fra…", "s": "Fechado", "pr": "Alta", "c": "Reclamação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-26T13:25:23", "sla": "2026-10-26T15:25:23", "r": "2026-10-26T13:26:37"}, {"p": "HSA-3282", "t": "Reclamação", "s": "Aberto", "pr": "Alta", "c": "Reclamação", "d": "Sistema", "o": "E-mail", "sol": "José de Sá", "at": "Não atribuído", "a": "2026-10-25T07:39:50", "sla": "2026-10-25T09:39:50", "r": null}, {"p": "HSA-3281", "t": "Em sex., 23 de out. de 2026 às 13:15, Kamilla Aquino &lt; kamilla.aquino@novaame…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-23T17:42:30", "sla": "2026-10-24T17:42:30", "r": "2026-10-23T17:43:17"}, {"p": "HSA-3280", "t": "Em seg., 19 de out. de 2026 às 10:08, Mr Pretzels Campinas &lt; mr.pretzels.camp…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-23T11:40:49", "sla": "2026-10-24T11:40:49", "r": "2026-10-27T14:43:32"}, {"p": "HSA-3279", "t": "Em qui., 22 de out. de 2026 às 14:34, IGT Campinas - Quiosque &lt; igtcq@bakedpo…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-23T11:39:27", "sla": "2026-10-24T11:39:27", "r": "2026-10-30T11:49:08"}, {"p": "HSA-3278", "t": "Em qui., 22 de out. de 2026 às 15:25, SPOLETO SHOPPING BUTANTA &lt; butanta@spol…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-23T11:37:47", "sla": "2026-10-24T11:37:47", "r": "2026-10-30T11:53:53"}, {"p": "HSA-3277", "t": "Em qua., 21 de out. de 2026 às 21:22, &lt; administracao@lojakyou.com.br &gt; es…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-23T11:36:37", "sla": "2026-10-24T11:36:37", "r": "2026-10-30T12:09:21"}, {"p": "HSA-3276", "t": "Em sex., 11 de set. de 2026 às 13:41, Camila Magalhães &lt; nutricionistacamilas…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-23T11:13:05", "sla": "2026-10-24T11:13:05", "r": "2026-10-23T17:44:15"}, {"p": "HSA-3275", "t": "Em qui., 22 de out. de 2026 às 10:50, Danielly Castilho &lt; danielly.castilho@p…", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-22T17:19:18", "sla": "2026-10-22T19:19:18", "r": "2026-10-22T17:21:19"}, {"p": "HSA-3274", "t": "Em qua., 21 de out. de 2026 às 19:18, Daiana &lt; daiana.aq.mafra@gmail.com &gt;…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-22T13:44:22", "sla": "2026-10-23T13:44:22", "r": "2026-10-22T16:10:19"}, {"p": "HSA-3273", "t": "RE: OCNO: Notificação Imediata de Não Conformidades (NINC) – Ação Prioritária - …", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-22T13:30:40", "sla": "2026-10-23T13:30:40", "r": "2026-11-18T14:57:34"}, {"p": "HSA-3272", "t": "Em qui., 22 de out. de 2026 às 12:19, Al Mare &lt; almare@companhiagourmet.com.b…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-22T13:03:04", "sla": "2026-10-23T13:03:04", "r": "2026-10-23T17:44:39"}, {"p": "HSA-3271", "t": "Erick, precisso que seja transferido o relatorio da loja SOL E NEVE para loja SO…", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-21T16:26:43", "sla": "2026-10-21T18:26:43", "r": "2026-10-27T14:47:44"}, {"p": "HSA-3270", "t": "Em sex., 16 de out. de 2026 às 16:30, RENATA | PISELLI BRASÍLIA &lt; adm.brasili…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-20T12:43:34", "sla": "2026-10-21T12:43:34", "r": "2026-10-21T16:27:47"}, {"p": "HSA-3269", "t": "19/10/2026 18:06:41 Daiane Gonçalves 51994982386 daiane@gravataishoppingcenter.c…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Portal", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-20T12:32:54", "sla": "2026-10-21T12:32:54", "r": "2026-10-20T12:33:24"}, {"p": "HSA-3268", "t": "19/10/2026 16:17:18 Yasmin 41995753713 iguatemipoa050@gmail.com Orientativa Shop…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Portal", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-20T12:31:31", "sla": "2026-10-21T12:31:31", "r": "2026-10-22T13:01:13"}, {"p": "HSA-3267", "t": "Acesso Portal e troca de e-mail - Cliente GSC External Caixa de entrada Daiane -…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-19T16:57:13", "sla": "2026-10-20T16:57:13", "r": "2026-10-20T12:32:23"}, {"p": "HSA-3266", "t": "Mr Pretzels Campinas 10:08 (há 2 horas) para mim Bom dia!&nbsp; Gostaria de escl…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-19T12:54:04", "sla": "2026-10-20T12:54:04", "r": "2026-10-20T16:16:30"}, {"p": "HSA-3265", "t": "RE: OCNO | Serviço confirmado: Lumine - Shopping Center Cerrado - Auditoria Exte…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-16T10:23:58", "sla": "2026-10-17T10:23:58", "r": "2026-10-19T12:40:46"}, {"p": "HSA-3264", "t": "Ilrica Santana 15 de out. de 2026, 19:18 (há 14 horas) para mim Boa tarde a todo…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-16T10:09:32", "sla": "2026-10-17T10:09:32", "r": "2026-10-19T12:40:27"}, {"p": "HSA-3263", "t": "Milky Moo - Shopping Bandeiras 11:06 (há 11 minutos) para mim CONTRA NOTIFICAÇÃO…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-15T11:26:57", "sla": "2026-10-16T11:26:57", "r": "2026-10-30T11:43:27"}, {"p": "HSA-3262", "t": "Em sáb., 10 de out. de 2026 às 12:52, Alex Alves &lt; xelaxels1@gmail.com &gt; e…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-15T10:16:18", "sla": "2026-10-16T10:16:18", "r": "2026-10-16T10:02:17"}, {"p": "HSA-3261", "t": "Em ter., 13 de out. de 2026 às 16:19, Subway Cerrado &lt; subwaycerrado@gmail.co…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-15T09:54:03", "sla": "2026-10-16T09:54:03", "r": "2026-10-15T09:55:09"}, {"p": "HSA-3260", "t": "Christiane Almeida 14 de out. de 2026, 18:41 (há 15 horas) para mim, Tiete, Luis…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-15T09:50:46", "sla": "2026-10-16T09:50:46", "r": "2026-10-20T11:58:56"}, {"p": "HSA-3259", "t": "Plano de ação criado pelo local com a indicação dos responsáveis pela aprovação …", "s": "Fechado", "pr": "Alta", "c": "Sistema", "d": "Técnico", "o": "WhatsApp", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-10-13T15:07:34", "sla": "2026-10-13T17:07:34", "r": "2026-11-16T17:07:26"}, {"p": "HSA-3258", "t": "Brigido Junior. 08:19 (há 7 horas) para mim, Ailon, Diego, Ope Boa tarde, &nbsp;…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-09T15:55:45", "sla": "2026-10-10T15:55:45", "r": "2026-10-13T13:39:12"}, {"p": "HSA-3257", "t": "Solicitação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-10-09T15:28:21", "sla": "2026-10-10T15:28:21", "r": "2026-10-09T15:28:53"}, {"p": "HSA-3256", "t": "Em qui., 8 de out. de 2026 às 21:49, adriano bianco &lt; adrianobianco211@gmail.…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-09T15:07:16", "sla": "2026-10-10T15:07:16", "r": "2026-10-13T17:00:37"}, {"p": "HSA-3255", "t": "De: suporte@tailler.com.br &lt; suporte@tailler.com.br &gt; Enviado: terça-feira…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Portal", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-09T11:05:34", "sla": "2026-10-10T11:05:34", "r": "2026-10-13T13:40:43"}, {"p": "HSA-3254", "t": "Verifiquei que o relatório da gerencial da Terral esta desconfigurado.", "s": "Aberto", "pr": "Alta", "c": "Relatório", "d": "Técnico", "o": "Não informado", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-10-09T07:01:36", "sla": "2026-10-09T15:01:36", "r": null}, {"p": "HSA-3253", "t": "Re: Portal Tailler: Acesso e Definir Senha External Caixa de entrada Ana Cristin…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-08T16:43:49", "sla": "2026-10-09T16:43:49", "r": "2026-10-09T15:08:41"}, {"p": "HSA-3252", "t": "Al Mare 09:15 (há 1 hora) para mim Bom dia,&nbsp; Não estou conseguindo acessar …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-08T10:37:30", "sla": "2026-10-09T10:37:30", "r": "2026-10-09T11:04:23"}, {"p": "HSA-3251", "t": "Em qua., 7 de out. de 2026 às 11:08, Suellen Chicoski &lt; schicoski@iguatemi.co…", "s": "Fechado", "pr": "Alta", "c": "Reclamação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-08T09:34:17", "sla": "2026-10-08T11:34:17", "r": "2026-10-08T09:45:36"}, {"p": "HSA-3250", "t": "Em ter., 6 de out. de 2026 às 21:39, Milena Tinton Modesti &lt; arq.milenatm@gma…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-07T18:08:07", "sla": "2026-10-08T18:08:07", "r": "2026-10-08T19:36:46"}, {"p": "HSA-3249", "t": "Sistema", "s": "Fechado", "pr": "Alta", "c": "Sistema", "d": "Técnico", "o": "WhatsApp", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-10-07T16:25:33", "sla": "2026-10-07T18:25:33", "r": "2026-10-08T10:25:47"}, {"p": "HSA-3248", "t": "Re: Acesso novo gerente External Caixa de entrada Michelle Bianchi Martin 13:36 …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-07T13:48:25", "sla": "2026-10-08T13:48:25", "r": "2026-10-07T17:44:42"}, {"p": "HSA-3247", "t": "Resposnavel pelo shopping diz que nao consegui acessar o relatorio do shopping", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-07T13:38:08", "sla": "2026-10-08T13:38:08", "r": "2026-10-07T13:39:23"}, {"p": "HSA-3246", "t": "RES: Relatorio Gerencial: 09/2026 External Caixa de entrada Ope Adm 12:31 (há 1 …", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-07T13:36:10", "sla": "2026-10-07T15:36:10", "r": "2026-10-13T13:41:26"}, {"p": "HSA-3245", "t": "Responsavel pelo Shopping solicitou os relatorios", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-07T13:04:10", "sla": "2026-10-08T13:04:10", "r": "2026-10-07T13:05:20"}, {"p": "HSA-3244", "t": "Eulla Laide Castro 12:24 (há 36 minutos) para mim Bom dia, Não localizei o envio…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-07T13:02:15", "sla": "2026-10-08T13:02:15", "r": "2026-10-13T13:43:10"}, {"p": "HSA-3243", "t": "Estou tentando gerar o gerencial de um shoppin esta apresentando o seguinte erro…", "s": "Em Atendimento", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Erick Gomes Teste Atendente", "a": "2026-10-07T12:55:44", "sla": "2026-10-07T14:55:44", "r": null}, {"p": "HSA-3242", "t": "Zadra Valadares 16:20 (há 1 hora) para mim, Rosa Relatório Recebido. Os itens fo…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Nathália Mayer", "a": "2026-10-06T18:16:38", "sla": "2026-10-07T18:16:38", "r": "2026-10-13T17:02:04"}, {"p": "HSA-3241", "t": "Gabriel Assis 3 de out. de 2026, 11:53 (há 2 dias) para mim Olá, tudo bem ? Onde…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-05T18:10:24", "sla": "2026-10-06T18:10:24", "r": "2026-10-06T18:00:09"}, {"p": "HSA-3240", "t": "o cliente estápedindo a fevisao", "s": "Fechado", "pr": "Alta", "c": "Solicitação", "d": "Financeiro", "o": "Telefone", "sol": "Erick Gomes", "at": "Não atribuído", "a": "2026-10-05T15:10:22", "sla": "2026-10-06T15:10:22", "r": "2026-10-05T15:10:50"}, {"p": "HSA-3239", "t": "Laise Cintra 12:21 (há 18 minutos) para mim Boa tarde, por favor encaminha novam…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-05T12:42:50", "sla": "2026-10-06T12:42:50", "r": "2026-10-05T14:34:30"}, {"p": "HSA-3238", "t": "Supervisor Milky Moo 3 de out. de 2026, 08:01 (há 2 dias) para mim Olá bom dia P…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-05T11:49:33", "sla": "2026-10-06T11:49:33", "r": "2026-10-05T13:24:15"}, {"p": "HSA-3237", "t": "Não está aparecendo a foto correspondente no Plano de Ação: Deveria aparecer a m…", "s": "Aguardando Resposta", "pr": "Baixa", "c": "Sistema", "d": "Sistema", "o": "Não informado", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-10-05T10:31:52", "sla": "2026-10-05T12:31:52", "r": null}, {"p": "HSA-3236", "t": "Solicitação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Camille Fernanda Davenia", "at": "Camille Fernanda Davenia", "a": "2026-10-05T10:15:39", "sla": "2026-10-06T10:15:39", "r": "2026-10-06T17:31:28"}, {"p": "HSA-3235", "t": "Em sex., 2 de out. de 2026 às 11:37, Renata Lima &lt; renata.bapi@ciadeep.com.br…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-05T09:59:07", "sla": "2026-10-06T09:59:07", "r": "2026-10-06T16:32:54"}, {"p": "HSA-3234", "t": "Em qui., 1 de out. de 2026 às 12:49, Kelly Bueno &lt; kellybuenoconstantinov930@…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-02T12:32:58", "sla": "2026-10-03T12:32:58", "r": "2026-10-02T13:24:23"}, {"p": "HSA-3233", "t": "Mesmo com o Local Vending Machine cancelado (imagem abaixo). Aparece nota zerada…", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "Não informado", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-10-01T14:11:28", "sla": "2026-10-01T16:11:28", "r": "2026-11-24T11:39:50"}, {"p": "HSA-3232", "t": "Viviane Sanches Marcello qua., 30 de set., 20:29 (há 17 horas) para mim Não cons…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-10-01T14:08:25", "sla": "2026-10-02T14:08:25", "r": "2026-10-02T09:28:08"}, {"p": "HSA-3231", "t": "A auditora Amanda está com problemas para abrir a agenda. A agenda está com a da…", "s": "Aberto", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-10-01T11:27:08", "sla": "2026-10-01T13:27:08", "r": null}, {"p": "HSA-3230", "t": "Solicitação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Financeiro", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-10-01T10:18:07", "sla": "2026-10-02T10:18:07", "r": "2026-11-24T12:12:25"}, {"p": "HSA-3229", "t": "zeus1@uol.com.br 13:40 (há 6 minutos) para mim Bdia tudo bem?&nbsp; O produto nã…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-09-30T13:55:34", "sla": "2026-10-01T13:55:34", "r": "2026-09-30T15:29:31"}, {"p": "HSA-3228", "t": "marcioj-camargo@bol.com.br 09:48 (há 16 minutos) para mim Bom dia! Por favor ver…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Não atribuído", "a": "2026-09-30T10:07:54", "sla": "2026-10-01T10:07:54", "r": "2026-10-01T14:05:02"}, {"p": "HSA-3227", "t": "Cliente: Almeida Junior - Garten Shopping Agenda:28371 Unidade: GIARDINO O relat…", "s": "Resolvido", "pr": "Alta", "c": "Relatório", "d": "Técnico", "o": "Não informado", "sol": "Nathália Mayer", "at": "Nathália Mayer", "a": "2026-09-29T18:18:38", "sla": "2026-09-30T02:18:38", "r": "2026-10-06T17:32:25"}, {"p": "HSA-3226", "t": "Solicitação", "s": "Fechado", "pr": "Baixa", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-29T17:52:12", "sla": "2026-09-30T17:52:12", "r": "2026-10-13T16:59:09"}, {"p": "HSA-3225", "t": "Bianca Oliveira 16:19 (há 14 minutos) para mim Boa tarde! Todos bem? Podem por f…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-29T16:34:07", "sla": "2026-09-30T16:34:07", "r": "2026-09-30T13:47:22"}, {"p": "HSA-3224", "t": "Yasmine dos Santos Ferreira 14:22 (há 1 hora) para mim, Lucas, Raissa Prezados, …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-29T15:42:44", "sla": "2026-09-30T15:42:44", "r": "2026-09-29T15:43:07"}, {"p": "HSA-3223", "t": "Nexus food Service 07:34 (há 7 horas) para mim Bom dia! Confirmo o recebimento d…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-29T15:14:16", "sla": "2026-09-30T15:14:16", "r": "2026-10-02T15:02:18"}, {"p": "HSA-3222", "t": "Em ter., 25 de ago. de 2026 às 20:40, Altemar Baleeiro escreveu: Prezados Aqui é…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-29T14:48:30", "sla": "2026-09-30T14:48:30", "r": "2026-09-29T14:52:44"}, {"p": "HSA-3221", "t": "Solicitação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Financeiro", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-28T15:59:00", "sla": "2026-09-29T15:59:00", "r": "2026-09-29T08:48:15"}, {"p": "HSA-3220", "t": "Sonia Santana 15:11 (há 15 minutos) para mim, Jean, Daniel Prezados, boa tarde. …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-28T15:27:51", "sla": "2026-09-29T15:27:51", "r": "2026-09-29T14:53:52"}, {"p": "HSA-3219", "t": "Patricia Pereira Vianna dom., 27 de set., 12:42 (há 23 horas) para mim Olá, boa …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-28T12:10:53", "sla": "2026-09-29T12:10:53", "r": "2026-09-29T14:53:15"}, {"p": "HSA-3218", "t": "Quiosque Pátio Higienópolis 25 de set. de 2026, 18:23 (há 3 dias) para mim Boa n…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-28T11:59:21", "sla": "2026-09-29T11:59:21", "r": "2026-09-29T14:54:06"}, {"p": "HSA-3217", "t": "Katiane Aparecida dos Santos 25 de set. de 2026, 17:48 (há 3 dias) para mim Conf…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-28T11:46:38", "sla": "2026-09-29T11:46:38", "r": "2026-09-29T14:54:41"}, {"p": "HSA-3216", "t": "Em qui., 24 de set. de 2026 às 16:21, Contém Café &lt; contato@contemcafe.com &g…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-25T15:53:40", "sla": "2026-09-26T15:53:40", "r": "2026-09-25T15:56:28"}, {"p": "HSA-3215", "t": "Em ter., 22 de set. de 2026 às 16:03, LJ0029 - Shop Conjunto Nacional | Bacio di…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-25T15:49:27", "sla": "2026-09-26T15:49:27", "r": "2026-09-28T09:47:58"}, {"p": "HSA-3214", "t": "Em qui., 24 de set. de 2026 às 15:05, Lucas Lourenço Farias &lt; lucas.farias@te…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-25T15:48:08", "sla": "2026-09-26T15:48:08", "r": "2026-09-28T09:48:36"}, {"p": "HSA-3213", "t": "Em qui., 24 de set. de 2026 às 14:47, Marie Mediterraneen &lt; mariemediterranee…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-25T15:32:49", "sla": "2026-09-26T15:32:49", "r": "2026-09-29T14:55:03"}, {"p": "HSA-3212", "t": "shop.santoamaro@giramail.com 15:22 (há 3 minutos) para mim Boa tarde tudo bem/ C…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-25T15:27:27", "sla": "2026-09-26T15:27:27", "r": "2026-09-29T14:55:22"}, {"p": "HSA-3211", "t": "Em qua., 23 de set. de 2026 às 18:17, gestorpsb@fivesportbar.com escreveu: Olá B…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-25T15:24:21", "sla": "2026-09-26T15:24:21", "r": "2026-09-29T08:30:20"}, {"p": "HSA-3210", "t": "RE: ERRO PORTAL Em qui., 24 de set. de 2026 às 12:10, Ana Paula Araujo Navarro &…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Nathália Mayer", "a": "2026-09-25T14:46:12", "sla": "2026-09-26T14:46:12", "r": "2026-10-06T17:33:29"}, {"p": "HSA-3209", "t": "Solicitação", "s": "Fechado", "pr": "Alta", "c": "Solicitação", "d": "Financeiro", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-25T12:42:19", "sla": "2026-09-26T12:42:19", "r": "2026-09-28T16:33:41"}, {"p": "HSA-3208", "t": "Açaí Verão 07:48 (há 4 horas) para mim, Equipe, Adriana, Alimentação Bom dia Não…", "s": "Fechado", "pr": "Média", "c": "Relatório", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-25T12:35:38", "sla": "2026-09-26T12:35:38", "r": "2026-09-29T08:28:55"}, {"p": "HSA-3207", "t": "Crachás Nutris", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Presencial", "sol": "Bruna Gonçalves", "at": "Bruna Gonçalves", "a": "2026-09-25T12:22:19", "sla": "2026-09-26T12:22:19", "r": "2026-09-25T15:57:24"}, {"p": "HSA-3206", "t": "lojadutra2@admrededuque.com.br qui., 24 de set., 18:22 (há 17 horas) para mim, n…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-25T12:04:45", "sla": "2026-09-26T12:04:45", "r": "2026-09-28T10:38:51"}, {"p": "HSA-3205", "t": "Katiane Aparecida dos Santos 10:44 (há 57 minutos) para mim Bom dia, tudo bem? M…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-25T11:42:20", "sla": "2026-09-26T11:42:20", "r": "2026-09-29T14:56:42"}, {"p": "HSA-3204", "t": "---------- Forwarded message --------- De: Luciana Toledo Date: qua., 23 de set.…", "s": "Fechado", "pr": "Média", "c": "Melhorias", "d": "Técnico", "o": "E-mail", "sol": "Eloisa Almeida", "at": "Eloisa Almeida", "a": "2026-09-25T11:38:14", "sla": "2026-09-27T11:38:14", "r": "2026-09-28T09:50:34"}, {"p": "HSA-3203", "t": "Solicitação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-25T10:18:32", "sla": "2026-09-26T10:18:32", "r": "2026-10-06T17:34:49"}, {"p": "HSA-3202", "t": "Em qua., 23 de set. de 2026 às 16:34, elenice santos &lt; elenicejanoario026@gma…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:42:34", "sla": "2026-09-25T15:42:34", "r": "2026-10-02T15:31:44"}, {"p": "HSA-3201", "t": "Em qua., 23 de set. de 2026 às 16:03, Claudiomar Alves da Silva &lt; claudiomar@…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:41:33", "sla": "2026-09-25T15:41:33", "r": "2026-10-02T15:32:21"}, {"p": "HSA-3200", "t": "Em qua., 23 de set. de 2026 às 15:18, Cristiane Salvitti &lt; csalvitti@shopping…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:33:44", "sla": "2026-09-25T15:33:44", "r": "2026-10-02T15:33:12"}, {"p": "HSA-3199", "t": "Em qua., 23 de set. de 2026 às 00:08, Tatiana Moreira &lt; tati_ap_moreira@hotma…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:32:37", "sla": "2026-09-25T15:32:37", "r": "2026-10-02T15:33:57"}, {"p": "HSA-3198", "t": "Em ter., 22 de set. de 2026 às 15:05, Nathalia Matos &lt; miniaturasnathalia14@g…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:27:05", "sla": "2026-09-25T15:27:05", "r": "2026-10-02T15:34:34"}, {"p": "HSA-3197", "t": "Em ter., 22 de set. de 2026 às 09:51, F2SA Qualidade e Excelência &lt; contatof2…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:24:39", "sla": "2026-09-25T15:24:39", "r": "2026-10-02T15:35:15"}, {"p": "HSA-3196", "t": "vEm seg., 21 de set. de 2026 às 20:18, Yogoberry Patio Higienopolis &lt; yogober…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:22:43", "sla": "2026-09-25T15:22:43", "r": "2026-09-24T15:22:50"}, {"p": "HSA-3195", "t": "Em seg., 21 de set. de 2026 às 19:46, Franciele Azevedo &lt; fran_fas@yahoo.com.…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:16:56", "sla": "2026-09-25T15:16:56", "r": "2026-10-02T15:36:12"}, {"p": "HSA-3194", "t": "Nathalia Mayer 22 de set. de 2026, 12:15 (há 2 dias) para Vinicius, estagiario2.…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:14:40", "sla": "2026-09-25T15:14:40", "r": "2026-09-24T15:14:45"}, {"p": "HSA-3193", "t": "---------- Forwarded message --------- De: André Galdino &lt; andre.galdino@trez…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T15:06:54", "sla": "2026-09-25T15:06:54", "r": "2026-10-02T15:37:08"}, {"p": "HSA-3192", "t": "---------- Forwarded message --------- De: &lt; administracao@lojakyou.com.br &g…", "s": "Fechado", "pr": "Média", "c": "Relatório", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:59:03", "sla": "2026-09-25T14:59:03", "r": "2026-09-24T14:59:26"}, {"p": "HSA-3191", "t": "Em seg., 21 de set. de 2026 às 15:38, Vanessa Eveli Pires Oliveira &lt; vanevely…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:57:02", "sla": "2026-09-25T14:57:02", "r": "2026-10-02T15:39:03"}, {"p": "HSA-3190", "t": "Em sex., 18 de set. de 2026 às 16:30, Pecorino Bossa Nova &lt; pecorino.bs@gmail…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:40:08", "sla": "2026-09-25T14:40:08", "r": "2026-09-24T14:45:55"}, {"p": "HSA-3189", "t": "Em seg., 24 de ago. de 2026 às 11:13, Michelle Bianchi Martin &lt; michelle.mart…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:36:33", "sla": "2026-09-25T14:36:33", "r": "2026-10-06T17:28:15"}, {"p": "HSA-3188", "t": "Em seg., 21 de set. de 2026 às 09:57, Elizabeth Nogueira &lt; enogueira@morumbic…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:33:10", "sla": "2026-09-25T14:33:10", "r": "2026-10-02T15:39:36"}, {"p": "HSA-3187", "t": "Em seg., 21 de set. de 2026 às 09:46, Nutrição CB Sorocaba &lt; nutricao.cbsoroc…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:31:25", "sla": "2026-09-25T14:31:25", "r": "2026-09-24T14:31:36"}, {"p": "HSA-3186", "t": "Relatório: De: 2113 Passeio das Aguas &lt; 2113ga@cinemark.com.br &gt; Date: qua., 16 de se…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:24:54", "sla": "2026-09-25T14:24:54", "r": "2026-10-02T15:40:57"}, {"p": "HSA-3185", "t": "De: Lia Oliveira &lt; lioliveira@iguatemi.com.br &gt; Date: qui., 17 de set. de …", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:21:08", "sla": "2026-09-25T14:21:08", "r": "2026-10-02T15:41:38"}, {"p": "HSA-3184", "t": "Em ter., 15 de set. de 2026 às 16:03, Tamara Gaia &lt; tamaralgaia@gmail.com &gt…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:13:01", "sla": "2026-09-25T14:13:01", "r": "2026-09-24T14:13:27"}, {"p": "HSA-3183", "t": "Em qui., 17 de set. de 2026 às 14:54, PECORINO LIGHT &lt; pecorino.light@gmail.c…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Nathália Mayer", "a": "2026-09-24T14:11:11", "sla": "2026-09-25T14:11:11", "r": "2026-10-02T15:28:40"}, {"p": "HSA-3182", "t": "Em qui., 17 de set. de 2026 às 16:24, Ope Adm &lt; ope.adm@tivolishopping.com.br…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:08:07", "sla": "2026-09-25T14:08:07", "r": "2026-10-02T15:16:04"}, {"p": "HSA-3181", "t": "Em qui., 17 de set. de 2026 às 17:32, Michelle Bianchi Martin &lt; michelle.mart…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:06:05", "sla": "2026-09-25T14:06:05", "r": "2026-10-02T15:16:35"}, {"p": "HSA-3180", "t": "Em qui., 17 de set. de 2026 às 17:51, Alexandre Souza Marques Filho &lt; alexand…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:04:13", "sla": "2026-09-25T14:04:13", "r": "2026-09-24T14:26:30"}, {"p": "HSA-3179", "t": "De: 22502 - SHOP WEST PLAZA II &lt; 22502@burgerking.com.br &gt; Date: qua., 16 …", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T14:02:31", "sla": "2026-09-25T14:02:31", "r": "2026-09-24T14:02:52"}, {"p": "HSA-3178", "t": "---------- Forwarded message ---------- From:&nbsp;Kennedy nst &lt; kennedysanta…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T13:47:09", "sla": "2026-09-25T13:47:09", "r": "2026-09-24T13:47:35"}, {"p": "HSA-3177", "t": "De: HNT VILA VELHA &lt; vilavelhahnt@gmail.com &gt; Date: qua., 16 de set. de 20…", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T12:42:09", "sla": "2026-09-25T12:42:09", "r": "2026-10-02T15:13:54"}, {"p": "HSA-3176", "t": "De: Jaqueline Gusmão &lt; vrmundoverdeig@gmail.com &gt; Enviado: quinta-feira, 1…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Nathália Mayer", "a": "2026-09-24T12:29:24", "sla": "2026-09-25T12:29:24", "r": "2026-09-24T12:30:21"}, {"p": "HSA-3175", "t": "De: Sueli Oliveira &lt; su.oliveira08@gmail.com &gt; Date: qua., 16 de set. de 2…", "s": "Fechado", "pr": "Média", "c": "Melhorias", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T12:18:26", "sla": "2026-09-26T12:18:26", "r": "2026-09-24T12:18:49"}, {"p": "HSA-3174", "t": "Em qua., 16 de set. de 2026 às 14:26, Mei Mei &lt; meimeilightsp@gmail.com &gt; …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T12:12:15", "sla": "2026-09-25T12:12:15", "r": "2026-09-24T12:12:54"}, {"p": "HSA-3173", "t": "MOnitoramento do Shopping Jóquei apresentou falhas na abertura de duas lojas e e…", "s": "Fechado", "pr": "Alta", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T11:12:37", "sla": "2026-09-24T13:12:37", "r": "2026-10-02T15:24:27"}, {"p": "HSA-3172", "t": "Colinas shopping está sem fotos em alguns relatórios e a segunda vez que isso ac…", "s": "Fechado", "pr": "Alta", "c": "Sistema", "d": "Técnico", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-24T09:42:57", "sla": "2026-09-24T11:42:57", "r": "2026-09-24T16:27:16"}, {"p": "HSA-3171", "t": "Em ter., 15 de set. de 2026 às 17:14, Michelle Bianchi Martin &lt; michelle.mart…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-23T15:57:46", "sla": "2026-09-24T15:57:46", "r": "2026-09-23T15:58:59"}, {"p": "HSA-3170", "t": "NÃO SOBE <img src=\"https://hsahelp.grupohsa.com.br/uploads/65c21cbc-651d-4818-b…", "s": "Em Atendimento", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "José de Sá", "at": "Alexsandra Rodrigues", "a": "2026-09-23T12:08:57", "sla": "2026-09-24T12:08:57", "r": null}, {"p": "HSA-3169", "t": "Sugiro ter um filtro para ver o compilado de um cliente Corporativo no dashboard…", "s": "Fechado", "pr": "Média", "c": "Melhorias", "d": "Sistema", "o": "Não informado", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-22T18:29:37", "sla": "2026-09-24T18:29:37", "r": "2026-11-19T10:55:33"}, {"p": "HSA-3168", "t": "HSA Help não está anexando imagem corretamente, ele não faz o upload corretament…", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "Presencial", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-22T14:48:41", "sla": "2026-09-22T16:48:41", "r": "2026-09-24T17:33:44"}, {"p": "HSA-3167", "t": "O APP não está validando email corporativo na hora de coletar a assinatura", "s": "Em Atendimento", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-22T14:45:57", "sla": "2026-09-22T16:45:57", "r": null}, {"p": "HSA-3166", "t": "O sistema em algumas situações segue sem criar a loja nova pela edição do evento…", "s": "Fechado", "pr": "Média", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-22T14:12:24", "sla": "2026-09-22T16:12:24", "r": "2026-10-02T15:09:29"}, {"p": "HSA-3165", "t": "Gerente de unidade solicitando acesso <img src=\"https://hsahelp.grupohsa.com.br…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-22T13:41:34", "sla": "2026-09-23T13:41:34", "r": "2026-09-22T13:43:52"}, {"p": "HSA-3164", "t": "Maicon Verzani 09:02 (há 4 horas) para mim, Kamilla, William Thais, bom dia! P…", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "E-mail", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-22T13:38:38", "sla": "2026-09-23T13:38:38", "r": "2026-09-22T13:39:20"}, {"p": "HSA-3163", "t": "[12:50, 22/09/2026] Renata Mansini Nutri TAILLER: Bom dia tudo bem ? [12:51, 22/…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "Thaís Estevão", "at": "Thaís Estevão", "a": "2026-09-22T13:26:40", "sla": "2026-09-23T13:26:40", "r": "2026-10-06T17:36:38"}, {"p": "HSA-3162", "t": "A Nutricionista Maria Paula solicitou ajuda perente a uma situação onde o aplica…", "s": "Fechado", "pr": "Alta", "c": "Sistema", "d": "Sistema", "o": "WhatsApp", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-22T12:12:35", "sla": "2026-09-22T14:12:35", "r": "2026-09-28T09:59:02"}, {"p": "HSA-3161", "t": "OPedido rel do mês", "s": "Aprovado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "WhatsApp", "sol": "José de Sá", "at": "Não atribuído", "a": "2026-09-22T10:25:21", "sla": "2026-09-23T10:25:21", "r": "2026-09-22T10:35:51"}, {"p": "HSA-3160", "t": "Re: Revisão de auditoria - Itaquaquecetuba 10/09", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-17T11:56:48", "sla": "2026-09-18T11:56:48", "r": "2026-09-21T12:16:09"}, {"p": "HSA-3159", "t": "De: Bob's Paralela <bobs.paralela@bffcuap.com.br> Date: qua., 16 de set. de 2026…", "s": "Aprovado", "pr": "Baixa", "c": "Melhorias", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-17T11:55:14", "sla": "2026-09-20T11:55:14", "r": "2026-09-22T10:41:13"}, {"p": "HSA-3158", "t": "Contestação de relatório", "s": "Fechado", "pr": "Alta", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-17T11:49:57", "sla": "2026-09-17T19:49:57", "r": "2026-09-22T13:25:32"}, {"p": "HSA-3157", "t": "Solicitação de acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-17T11:40:10", "sla": "2026-09-18T11:40:10", "r": "2026-10-02T15:42:08"}, {"p": "HSA-3156", "t": "Re: Relatorio Individual: 21/07/2026", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T13:07:00", "sla": "2026-09-17T13:07:00", "r": "2026-10-02T15:43:40"}, {"p": "HSA-3155", "t": "Re: Visualização de relatório - regional", "s": "Reprovado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T13:05:18", "sla": "2026-09-17T13:05:18", "r": "2026-10-06T17:29:09"}, {"p": "HSA-3154", "t": "Re: Solicitação de acesso ao sistema", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:57:41", "sla": "2026-09-17T12:57:41", "r": "2026-10-02T15:44:03"}, {"p": "HSA-3153", "t": "Dúvidas: Em sex., 4 de set. de 2026 às 22:58, Mickael Fernandes Viana de oliveira <mickae…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:54:47", "sla": "2026-09-17T12:54:47", "r": "2026-10-02T15:46:47"}, {"p": "HSA-3152", "t": "Solicitação: Re: Relatorio Individual: 24/08/2026", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:45:22", "sla": "2026-09-17T12:45:22", "r": "2026-10-02T15:48:16"}, {"p": "HSA-3151", "t": "Re: Solicitação de Checklist de Documentos – Quiosque da Haoma Chocolates", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:39:07", "sla": "2026-09-17T12:39:07", "r": "2026-10-02T15:49:08"}, {"p": "HSA-3150", "t": "Re: OCNO: Notificação Imediata de Não Conformidades (NINC) – Ação Prioritária - …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:31:46", "sla": "2026-09-17T12:31:46", "r": "2026-10-02T15:50:23"}, {"p": "HSA-3149", "t": "Re: Acesso Plataforma", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:27:05", "sla": "2026-09-17T12:27:05", "r": "2026-10-05T16:23:05"}, {"p": "HSA-3148", "t": "Dúvidas: Re: OCNO: Notificação Imediata de Não Conformidades (NINC) – Ação Prioritária - …", "s": "Fechado", "pr": "Média", "c": "Contestação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:21:26", "sla": "2026-09-17T12:21:26", "r": "2026-10-02T15:53:27"}, {"p": "HSA-3147", "t": "Re: Relatorio Individual: 27/07/2026", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:18:30", "sla": "2026-09-17T12:18:30", "r": "2026-10-02T15:57:54"}, {"p": "HSA-3146", "t": "Re: Portal Tailler: Acesso e Definir Senha", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:15:08", "sla": "2026-09-17T12:15:08", "r": "2026-10-02T15:58:38"}, {"p": "HSA-3145", "t": "Re: Acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:12:27", "sla": "2026-09-17T12:12:27", "r": "2026-10-02T16:03:23"}, {"p": "HSA-3144", "t": "Re: OCNO: Definição de senha", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T12:10:36", "sla": "2026-09-17T12:10:36", "r": "2026-10-05T14:37:08"}, {"p": "HSA-3143", "t": "teste", "s": "Reprovado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "E-mail", "sol": "Heitor Rodrigues Parada", "at": "Não atribuído", "a": "2026-09-16T11:56:35", "sla": "2026-09-17T11:56:35", "r": null}, {"p": "HSA-3142", "t": "teste update", "s": "Aberto", "pr": "Média", "c": "Solicitação", "d": "Sistema", "o": "Presencial", "sol": "Erick Gomes", "at": "Não atribuído", "a": "2026-09-16T11:56:18", "sla": "2026-09-17T11:56:18", "r": null}, {"p": "HSA-3141", "t": "Re: Criação de usuário", "s": "Aprovado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T15:47:53", "sla": "2026-09-15T15:47:53", "r": null}, {"p": "HSA-3140", "t": "Re: Relatorio Individual: 03/09/2026", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T15:33:18", "sla": "2026-09-15T15:33:18", "r": "2026-10-02T16:04:35"}, {"p": "HSA-3139", "t": "Re: OCNO: Notificação Imediata de Não Conformidades (NINC) – Ação Prioritária - …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T15:23:54", "sla": "2026-09-15T15:23:54", "r": "2026-10-05T14:36:36"}, {"p": "HSA-3138", "t": "Re: OCNO: Definição de senha", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T15:16:54", "sla": "2026-09-15T15:16:54", "r": "2026-10-06T17:29:55"}, {"p": "HSA-3137", "t": "Reclamação do cliente", "s": "Aberto", "pr": "Crítica", "c": "Reclamação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T14:52:14", "sla": "2026-09-14T16:52:14", "r": null}, {"p": "HSA-3136", "t": "Re: SHOPPING DA BAHIA - Lojas criticas", "s": "Fechado", "pr": "Média", "c": "Melhorias", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T14:31:27", "sla": "2026-09-15T14:31:27", "r": "2026-10-05T14:35:22"}, {"p": "HSA-3135", "t": "Re: relatorio", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T14:17:23", "sla": "2026-09-15T14:17:23", "r": "2026-10-05T14:34:32"}, {"p": "HSA-3134", "t": "Re: OCNO: Notificação Imediata de Não Conformidades (NINC) – Ação Prioritária - …", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-14T14:11:57", "sla": "2026-09-15T14:11:57", "r": "2026-10-02T15:57:08"}, {"p": "HSA-3133", "t": "Acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:57:34", "sla": "2026-09-12T15:57:34", "r": "2026-10-05T14:34:12"}, {"p": "HSA-3132", "t": "POnto de atenção na unidade MR GRILL", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:50:00", "sla": "2026-09-12T15:50:00", "r": "2026-10-05T14:33:29"}, {"p": "HSA-3131", "t": "Atualização cadastral", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:45:40", "sla": "2026-09-12T15:45:40", "r": "2026-10-02T16:01:18"}, {"p": "HSA-3130", "t": "validação de plano de ação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:39:33", "sla": "2026-09-12T15:39:33", "r": "2026-10-02T16:02:40"}, {"p": "HSA-3129", "t": "Atualização cadastral", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:24:15", "sla": "2026-09-12T15:24:15", "r": "2026-10-05T14:28:37"}, {"p": "HSA-3128", "t": "Cadastro de usuário", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:21:34", "sla": "2026-09-12T15:21:34", "r": "2026-10-05T14:28:16"}, {"p": "HSA-3127", "t": "Exclusão de email", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:19:16", "sla": "2026-09-12T15:19:16", "r": "2026-10-05T14:27:53"}, {"p": "HSA-3126", "t": "solicitação de acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:12:52", "sla": "2026-09-12T15:12:52", "r": "2026-10-05T14:27:18"}, {"p": "HSA-3125", "t": "Exclusão de usuário", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:06:11", "sla": "2026-09-12T15:06:11", "r": "2026-10-02T16:01:00"}, {"p": "HSA-3124", "t": "ENvio do relatório completo, email de resposta referente a NINC", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T15:01:41", "sla": "2026-09-12T15:01:41", "r": "2026-10-02T16:00:32"}, {"p": "HSA-3123", "t": "Re: Relatorio Individual: 13/07/2026", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T14:51:26", "sla": "2026-09-12T14:51:26", "r": "2026-10-02T15:54:25"}, {"p": "HSA-3122", "t": "Problema de acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T14:47:30", "sla": "2026-09-12T14:47:30", "r": "2026-10-02T15:15:20"}, {"p": "HSA-3121", "t": "Validação de plano de ação", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T14:39:57", "sla": "2026-09-12T14:39:57", "r": "2026-09-11T14:43:58"}, {"p": "HSA-3120", "t": "Dúvidas sobre relatório gerencial e monitoramento", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T14:34:18", "sla": "2026-09-12T14:34:18", "r": "2026-09-11T14:34:48"}, {"p": "HSA-3119", "t": "Acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T14:32:24", "sla": "2026-09-12T14:32:24", "r": "2026-09-11T14:32:40"}, {"p": "HSA-3118", "t": "Alteração cadastral", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T14:30:38", "sla": "2026-09-12T14:30:38", "r": "2026-09-11T14:31:22"}, {"p": "HSA-3117", "t": "Acesso ao portal", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T13:14:35", "sla": "2026-09-12T13:14:35", "r": "2026-09-11T13:15:13"}, {"p": "HSA-3116", "t": "Criação de login", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T12:57:31", "sla": "2026-09-12T12:57:31", "r": "2026-09-11T12:58:51"}, {"p": "HSA-3115", "t": "Resposta referente à NINC", "s": "Fechado", "pr": "Média", "c": "Dúvidas", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T12:38:50", "sla": "2026-09-12T12:38:50", "r": "2026-09-11T12:39:30"}, {"p": "HSA-3114", "t": "Prezados, boa noite. Obrigado pelas notificações. Acredito que sim, precisaremo…", "s": "Fechado", "pr": "Média", "c": "Solicitação", "d": "Técnico", "o": "Não informado", "sol": "Heitor Rodrigues Parada", "at": "Heitor Rodrigues Parada", "a": "2026-09-11T11:34:02", "sla": "2026-09-12T11:34:02", "r": "2026-09-11T11:36:25"}];
+const REF = new Date('2026-11-28T23:59:59');
+const CONCLUIDOS = ['Fechado', 'Resolvido', 'Aprovado', 'Reprovado'];
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const C = { navy:'#0D1230', navy2:'#2A3157', navy3:'#5A6185', navy4:'#A3A8C2', gold:'#E0A817', gold2:'#EBC55E',
+            green:'#708A6B', green2:'#9DB199', red:'#9C3D2E', line:'#E2E4EC', muted:'#6B7090' };
 
-// Chamado por chamado (protocolo, assunto, data, cliente, atendente, departamento, categoria, situação, tempo de resolução em dias)
-const RECORDS = [{"p":2667,"a":"Contestação de pontos do relatório","d":"27/03/2026 08:54","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2666,"a":"RES: Notificação Chocolat du jour","d":"24/03/2026 13:14","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2665,"a":"Relatorio Gerencial","d":"24/03/2026 13:12","m":"2026-03","c":"Rio Sul - RJ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2664,"a":"Relatorio Individual","d":"24/03/2026 13:03","m":"2026-03","c":"NORTH SHOPPING JOQUEI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2663,"a":"Relatorio Individual","d":"24/03/2026 13:00","m":"2026-03","c":"SP Corporate Towers","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2662,"a":"Divergência de resultado - Diadema","d":"24/03/2026 12:50","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2661,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:49","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2660,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:45","m":"2026-03","c":"Shopping Passeio das Águas","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2659,"a":"AUDITORIA DE SEGURANÇA ALIMENTAR - SUMAÚMA PARK SHOPPING","d":"24/03/2026 12:43","m":"2026-03","c":"Sumaúma Park Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2658,"a":"Re: Conflito de resultado - Fernão 29","d":"24/03/2026 12:41","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2657,"a":"Relatorio Individual","d":"24/03/2026 12:39","m":"2026-03","c":"Plaza Itu Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2656,"a":"Relatorio Individual","d":"24/03/2026 12:37","m":"2026-03","c":"Shopping Light","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2655,"a":"Relatorio Individual","d":"24/03/2026 12:36","m":"2026-03","c":"Market Place Shopping Center","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2654,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:33","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2653,"a":"Relatorio Individual","d":"24/03/2026 12:31","m":"2026-03","c":"SHOPPING CENTER IGUATEMI PORTO ALEGR","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2652,"a":"Relatorio Individual","d":"24/03/2026 12:27","m":"2026-03","c":"Shopping Guararapes","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2651,"a":"Acesso ao portal Tailler","d":"24/03/2026 12:16","m":"2026-03","c":"Bauru Shopping Center","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2650,"a":"Relatorio Individual","d":"24/03/2026 12:14","m":"2026-03","c":"Bauru Shopping Center","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2649,"a":"Solicitação de documentação atualizada","d":"24/03/2026 12:05","m":"2026-03","c":"Shopping Central Plaza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2648,"a":"Relatorio Individual","d":"24/03/2026 12:03","m":"2026-03","c":"Shopping Paralela","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":6.2},{"p":2647,"a":"Contestação de pontos do relatório","d":"23/03/2026 12:21","m":"2026-03","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2646,"a":"Relatorio Individual","d":"19/03/2026 12:42","m":"2026-03","c":"Shopping Parque Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2645,"a":"Atualização de email","d":"19/03/2026 12:32","m":"2026-03","c":"Lumine - Alameda Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2644,"a":"Relatorio Individual","d":"19/03/2026 12:31","m":"2026-03","c":"SHOPPING MARACANAU","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2643,"a":"Acesso ao portal Tailler","d":"19/03/2026 12:30","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2642,"a":"Relatorio Gerencial","d":"19/03/2026 12:28","m":"2026-03","c":"Plaza Itu Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2641,"a":"Acesso ao portal Tailler","d":"19/03/2026 12:25","m":"2026-03","c":"Shopping Iguatemi Rio Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2640,"a":"Relatorio Individual","d":"19/03/2026 12:23","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2639,"a":"Relatorio Individual","d":"19/03/2026 12:20","m":"2026-03","c":"CONDOMINIO SHOPPING CENTER IGUATEMI ALPHAVILLE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2638,"a":"Relatorio Individual","d":"19/03/2026 12:19","m":"2026-03","c":"Shopping Prado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2637,"a":"Relatorio Individual","d":"19/03/2026 12:17","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.2},{"p":2636,"a":"Relatorio Individual","d":"19/03/2026 12:10","m":"2026-03","c":"Paulista North Way Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2635,"a":"Relatorio Individual","d":"19/03/2026 11:56","m":"2026-03","c":"SHOPPING CENTER IGUATEMI","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":11.3},{"p":2634,"a":"Relatorio Gerencial","d":"19/03/2026 11:52","m":"2026-03","c":"Shopping Via Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2633,"a":"Relatorio Individual","d":"19/03/2026 11:38","m":"2026-03","c":"Shopping Passeio das Águas","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2632,"a":"Relatorio Individual","d":"19/03/2026 11:36","m":"2026-03","c":"Garten Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2631,"a":"Acesso ao portal Tailler","d":"19/03/2026 11:33","m":"2026-03","c":"SHOPPING PATIO PAULISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":11.3},{"p":2629,"a":"Relatorio Individual","d":"19/03/2026 11:01","m":"2026-03","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2628,"a":"Alteração avaliação - atibaia 44","d":"18/03/2026 15:57","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2625,"a":"Relatorio Individual","d":"18/03/2026 15:41","m":"2026-03","c":"Ancar - Shopping Conjunto Nacional(Ancar - Shopping Conjunto Nacional)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2624,"a":"Revisão de auditoria","d":"18/03/2026 15:37","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2623,"a":"Alteração de texto","d":"18/03/2026 15:35","m":"2026-03","c":"Frango Assado","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":12.1},{"p":2620,"a":"Relatorio Individual: 03/03/2026","d":"18/03/2026 14:58","m":"2026-03","c":"Araguaia SHopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Respondido, aguardando resposta do cliente","t":0.0},{"p":2619,"a":"Relatorio Individual: 10/03/26","d":"13/03/2026 15:27","m":"2026-03","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":3.1},{"p":2618,"a":"Acesso ao portal","d":"13/03/2026 15:25","m":"2026-03","c":"Shopping Sinop","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":3.1},{"p":2617,"a":"Acesso ao portal","d":"13/03/2026 15:22","m":"2026-03","c":"Shopping Manauara","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":3.1},{"p":2616,"a":"Acesso ao portal","d":"13/03/2026 15:20","m":"2026-03","c":"CONDOMINIO COMPLEXO IGUATEMI RIBEIRAO PRETO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":3.1},{"p":2615,"a":"Plataforma Tailler","d":"13/03/2026 15:16","m":"2026-03","c":"Shopping Light","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":3.1},{"p":2614,"a":"Envio de relatórios","d":"13/03/2026 15:14","m":"2026-03","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.1},{"p":2613,"a":"Auditoria Tailler - 02/03/2026","d":"13/03/2026 15:05","m":"2026-03","c":"INSPER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":3.1},{"p":2612,"a":"Mover/renomear botão \"Relatórios\" no Dashboard","d":"11/03/2026 17:25","m":"2026-03","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2611,"a":"DÚVIDA INTERNACIONAL SHOPPING - Ventiladores área de mesas","d":"11/03/2026 12:39","m":"2026-03","c":"Shopping Internacional Guarulhos","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":5.2},{"p":2610,"a":"Relatorio Individual: 10/02/2026","d":"11/03/2026 12:25","m":"2026-03","c":"Shopping Plaza Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2609,"a":"Re: TAILLER - Solicitação de E-mails Ausentes - Shopping Bravamall","d":"11/03/2026 12:20","m":"2026-03","c":"Shopping Bravamall","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":5.2},{"p":2608,"a":"Acesso ao portal","d":"11/03/2026 12:13","m":"2026-03","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":5.2},{"p":2607,"a":"Re: Relatorio Individual: 23/02/2026","d":"11/03/2026 12:02","m":"2026-03","c":"Shopping Parque Santana","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":5.2},{"p":2606,"a":"Park shopping Brasília treinamento de implantação ( lojista e equipe de limpeza)","d":"11/03/2026 11:59","m":"2026-03","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":5.2},{"p":2605,"a":"Acesso ao portal","d":"11/03/2026 11:50","m":"2026-03","c":"Boulevard Shopping Camaçari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2604,"a":"Re: Relatorio Individual: 04/03/2026","d":"11/03/2026 11:46","m":"2026-03","c":"SHOPPING CENTER JARDINS ARACAJÚ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2602,"a":"Relatorio Individual: 27/02/2026","d":"11/03/2026 11:29","m":"2026-03","c":"Shopping Porto Velho","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":5.3},{"p":2601,"a":"Acesso ao portal","d":"11/03/2026 11:23","m":"2026-03","c":"Colinas Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":5.3},{"p":2600,"a":"Relatorio Individual: 05/03/2026","d":"09/03/2026 11:03","m":"2026-03","c":"Market Place Shopping Center","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.1},{"p":2599,"a":"Relatorio Individual: 26/02/2026","d":"09/03/2026 11:01","m":"2026-03","c":"CONDOMINIO FLAMBOYANT SHOPPING CENTER","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.1},{"p":2598,"a":"Dificuldade de acesso ao portal tailler","d":"09/03/2026 10:57","m":"2026-03","c":"Shopping Sinop","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2597,"a":"Acesso ao portal","d":"09/03/2026 10:56","m":"2026-03","c":"Santo Fruto","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2596,"a":"Portal Tailler: Acesso e Definir Senha","d":"09/03/2026 10:54","m":"2026-03","c":"CONDOMINIO TOP CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2595,"a":"to: Relatorio Individual: 15/12/2025","d":"09/03/2026 10:53","m":"2026-03","c":"Plaza Itu Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2594,"a":"TAILLER HSA -Confirmação de Auditoria – Shopping Iguatemi Esplanada","d":"09/03/2026 10:51","m":"2026-03","c":"CONDOMINIO IGUATEMI ESPLANADA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2593,"a":"Relatorio Individual: 12/11/2025","d":"09/03/2026 10:44","m":"2026-03","c":"Shopping Mogi","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.1},{"p":2592,"a":"Relatorio Gerencial: 02/2026","d":"09/03/2026 10:41","m":"2026-03","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2591,"a":"Lista atualizada","d":"09/03/2026 10:36","m":"2026-03","c":"Shopping Manauara","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2590,"a":"TAILLER HSA - Confirmação de Auditoria – Internacional Guarulhos","d":"09/03/2026 10:34","m":"2026-03","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2589,"a":"TAILLER HSA - Confirmação de Auditoria – Shopping Poços de Caldas","d":"09/03/2026 10:32","m":"2026-03","c":"Shopping Poços de Caldas","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2588,"a":"Shopping São Carlos - Comunicado de Alteração da Denominação do Empreendimento","d":"09/03/2026 10:31","m":"2026-03","c":"Shopping Iguatemi São Carlos(Shopping Iguatemi São Carlos)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.1},{"p":2587,"a":"TAILLER HSA - Confirmação de Monitoramento – Shopping Center Vale","d":"09/03/2026 10:28","m":"2026-03","c":"Shopping Center Vale","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2586,"a":"Relatorio Individual: 20/02/2026","d":"09/03/2026 10:25","m":"2026-03","c":"Empada Brasil","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":0.1},{"p":2585,"a":"Acesso ao portal","d":"09/03/2026 10:22","m":"2026-03","c":"Viena","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2584,"a":"Fwd: Solicitação de apoio nas auditorias das unidades","d":"09/03/2026 10:18","m":"2026-03","c":"Mei Mei","at":"ADMINISTRATIVO","dep":"ADMINISTRATIVO","cat":"SUGESTÃO","s":"Finalizado","t":0.1},{"p":2583,"a":"Portal Tailler: Acesso e Definir Senha","d":"09/03/2026 10:11","m":"2026-03","c":"NIAD - Shopping Bougainville","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2582,"a":"Acesso ao portal","d":"09/03/2026 10:03","m":"2026-03","c":"Shopping Grão Pará","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.1},{"p":2581,"a":"Relatorio Gerencial: 02/2026","d":"09/03/2026 09:53","m":"2026-03","c":"Villa Romana Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2579,"a":"OCNO: NINC - 26/02/2026","d":"09/03/2026 09:48","m":"2026-03","c":"Shopping Porto Velho","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2578,"a":"Acesso ao portal Tailler","d":"09/03/2026 09:44","m":"2026-03","c":"Shopping Feira de Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.2},{"p":2577,"a":"- 25/02/2026 notificação Urgência","d":"09/03/2026 09:41","m":"2026-03","c":"Shopping Feira de Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.2},{"p":2576,"a":"NINC - 25/02/2026","d":"09/03/2026 09:38","m":"2026-03","c":"Shopping Feira de Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2575,"a":"Acesso ao portal","d":"09/03/2026 09:35","m":"2026-03","c":"Shopping Mogi","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.2},{"p":2574,"a":"Acesso ao portal","d":"09/03/2026 09:32","m":"2026-03","c":"Shopping São José dos pinhais ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.2},{"p":2573,"a":"Fechamento de agendas linkadas aos Planos de Ação","d":"03/03/2026 09:07","m":"2026-03","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2572,"a":"Botão de apagar auditoria no app Ocno","d":"03/03/2026 09:01","m":"2026-03","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":99.3},{"p":2571,"a":"Em ter., 24 de fev. de 2026 às 14:12, Operacional Itajaí Shopping <operacional2@itajaishopping.com.br> escreveu: Boa tarde,   Gostaria dos emails dos lojistas que recebem os relatórios.  Qualquer dúvida, estou à disposição. Att,","d":"26/02/2026 13:03","m":"2026-02","c":"Itajaí Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2570,"a":"Documento Técnico de periodicidade.","d":"26/02/2026 12:58","m":"2026-02","c":"Shopping Urupema","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.0},{"p":2569,"a":"TOP CENTER - TAILLER - Apresentação Gabriel","d":"26/02/2026 12:56","m":"2026-02","c":"CONDOMINIO TOP CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2568,"a":"Relatorio Gerencial: 02/2026","d":"26/02/2026 12:54","m":"2026-02","c":"Lumine - Villa Romana Florianópolis","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.0},{"p":2567,"a":"Relatorio Individual: 04/02/2026","d":"26/02/2026 12:52","m":"2026-02","c":"Shopping Center Vale","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2566,"a":"Relatorio Individual: 20/02/2026","d":"26/02/2026 12:48","m":"2026-02","c":"Empada Brasil","at":"GERENCIA TÉCNICA","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":4.0},{"p":2565,"a":"Esclarecimento - shopping Piracicaba","d":"26/02/2026 12:47","m":"2026-02","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2564,"a":"Re: Relatorio Individual: 12/02/2026","d":"26/02/2026 12:45","m":"2026-02","c":"Aprova alimentos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2563,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"26/02/2026 12:43","m":"2026-02","c":"SHOPEE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2562,"a":"Re: Relatorio Individual: 30/01/2026","d":"26/02/2026 12:39","m":"2026-02","c":"Shopping Metrô Itaquera","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2561,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"26/02/2026 12:35","m":"2026-02","c":"Shopping Piracicaba","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":4.0},{"p":2560,"a":"Re: Visita Coliseum - Shop. Higienópolis","d":"26/02/2026 12:33","m":"2026-02","c":"SHOPPING PATIO HIGIENOPOLIS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2559,"a":"Relatorio Gerencial: 02/2026","d":"26/02/2026 12:28","m":"2026-02","c":"Shopping North Fortaleza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.0},{"p":2558,"a":"Dúvidas sobre documentação (limpeza de reservatórios e pragas)","d":"23/02/2026 10:52","m":"2026-02","c":"Boulevard Rio - Ancar RJ","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.2},{"p":2557,"a":"Dúvida na leitura do relatório de Monitoramento","d":"19/02/2026 15:21","m":"2026-02","c":"Botafogo Praia","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.0},{"p":2556,"a":"Esclarecimentom limpeza das coifas","d":"19/02/2026 15:16","m":"2026-02","c":"PLAZA SHOPPING CARAPICUIBA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"MELHORIAS","s":"Finalizado","t":0.0},{"p":2555,"a":"Acesso ao portal","d":"19/02/2026 15:11","m":"2026-02","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2554,"a":"SOlicitação de relatório","d":"19/02/2026 15:06","m":"2026-02","c":"Lumine - Villa Romana Florianópolis","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2553,"a":"Duração das visitas e itens não avaliados","d":"18/02/2026 14:58","m":"2026-02","c":"BIO MUNDO","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2552,"a":"Duvidas tecnicas","d":"13/02/2026 17:19","m":"2026-02","c":"Lumine - Villa Romana Florianópolis","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2551,"a":"Atualização de cadastro","d":"13/02/2026 17:17","m":"2026-02","c":"TIETÊ PLAZA SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2550,"a":"Duvida dos Relatorios","d":"13/02/2026 17:15","m":"2026-02","c":"OPERADORA DE SHOPPING CENTER ELDORADO LTDA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2549,"a":"Atualização de cadastro","d":"13/02/2026 17:14","m":"2026-02","c":"Shopping Morumbi Town","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2548,"a":"Duvida Relatorios","d":"13/02/2026 17:11","m":"2026-02","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2547,"a":"Acesso ao Portal","d":"13/02/2026 17:08","m":"2026-02","c":"Goiânia Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2546,"a":"Atualização de cadastro","d":"13/02/2026 17:06","m":"2026-02","c":"SHOPPING PARQUE D. PEDRO''","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2545,"a":"Acesso ao portal","d":"09/02/2026 15:28","m":"2026-02","c":"Mei Mei","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2544,"a":"Acesso ao portal","d":"09/02/2026 15:25","m":"2026-02","c":"Shopping Cidade SP","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2543,"a":"Pontuação e criticidade da loja","d":"09/02/2026 15:21","m":"2026-02","c":"Atrium Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2542,"a":"Solicitação de atualização de loja","d":"09/02/2026 15:18","m":"2026-02","c":"GOLDEN SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2541,"a":"Acesso ao portal","d":"09/02/2026 15:12","m":"2026-02","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2540,"a":"Acesso ao portal","d":"09/02/2026 15:08","m":"2026-02","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2539,"a":"Acesso ao Portal","d":"09/02/2026 15:04","m":"2026-02","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2538,"a":"Treinamento de Itens Criticos","d":"09/02/2026 15:02","m":"2026-02","c":"Shopping Central Plaza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"ELOGIOS","s":"Finalizado","t":0.0},{"p":2537,"a":"Dificuldade na interação dos Planos de Ação","d":"09/02/2026 11:51","m":"2026-02","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2536,"a":"Contestação do Relatório","d":"31/01/2026 11:41","m":"2026-01","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2535,"a":"Atualização de Loja","d":"31/01/2026 11:39","m":"2026-01","c":"IGUATEMI JK","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2534,"a":"Acesso ao Portal","d":"31/01/2026 11:36","m":"2026-01","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":2.1},{"p":2533,"a":"Atualização de Cadastro","d":"31/01/2026 11:29","m":"2026-01","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2532,"a":"Acesso ao Portal","d":"31/01/2026 11:27","m":"2026-01","c":"Shopping Central Plaza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2531,"a":"Acesso ao Portal","d":"31/01/2026 11:24","m":"2026-01","c":"Shopping Center Norte","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2530,"a":"Plano de Ação","d":"31/01/2026 11:19","m":"2026-01","c":"INSPER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2529,"a":"Acesso ao Portal","d":"31/01/2026 11:15","m":"2026-01","c":"SMOOV(SMOOV)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2528,"a":"Dúvidas sobre Auditoria","d":"31/01/2026 11:12","m":"2026-01","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2527,"a":"Duvidas sobre processos","d":"31/01/2026 11:10","m":"2026-01","c":"Shopping Center Norte","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2526,"a":"Duvidas Visita Técnica","d":"31/01/2026 11:06","m":"2026-01","c":"SHOPPING METRÔ TATUAPÉ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2525,"a":"Duvidas Visita Técnica","d":"31/01/2026 11:04","m":"2026-01","c":"ALLOS - Shopping Praça Nova Araçatuba(ALLOS - Shopping Praça Nova Araçatuba)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2524,"a":"Acesso ao Portal","d":"31/01/2026 11:02","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2523,"a":"Contestação do Relatório","d":"31/01/2026 11:01","m":"2026-01","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2522,"a":"Acesso ao Portal","d":"31/01/2026 10:59","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2521,"a":"Dificuldade na interação dos Planos de Ação","d":"28/01/2026 16:59","m":"2026-01","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2520,"a":"Abertura de Plano de Ação sem vínculo com a auditoria","d":"28/01/2026 14:25","m":"2026-01","c":"GRUPO HSA(GRUPO HSA)","at":"ADMINISTRATIVO","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2519,"a":"Vincular usuário GESTOR a Planos de Ação","d":"28/01/2026 12:47","m":"2026-01","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":133.1},{"p":2518,"a":"Acesso ao Portal","d":"22/01/2026 18:30","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2517,"a":"Envio de Relatório","d":"22/01/2026 18:25","m":"2026-01","c":"SHOPPING METRO BOULEVARD TATUAPE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2516,"a":"Contestação do Relatório","d":"22/01/2026 18:17","m":"2026-01","c":"SHOPPING METRÔ TATUAPÉ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2515,"a":"Acesso ao Portal","d":"22/01/2026 18:16","m":"2026-01","c":"SHOPPING METRÔ TATUAPÉ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2514,"a":"Alteração de Cadastro","d":"22/01/2026 18:15","m":"2026-01","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2513,"a":"Contestação do Relatório","d":"22/01/2026 18:13","m":"2026-01","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2512,"a":"Acesso ao Portal","d":"22/01/2026 18:10","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2511,"a":"Acesso ao Portal","d":"22/01/2026 18:08","m":"2026-01","c":"Salvador Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2510,"a":"Atualização de Cadastro","d":"22/01/2026 17:14","m":"2026-01","c":"SHOPEE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2509,"a":"Acesso ao Portal","d":"22/01/2026 17:11","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2508,"a":"Atualização de Cadastro","d":"22/01/2026 17:10","m":"2026-01","c":"Shop Frei Caneca","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2507,"a":"Acesso ao Portal","d":"22/01/2026 17:07","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2506,"a":"Contestação do Relatório","d":"16/01/2026 15:27","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2505,"a":"Cadastro Portal","d":"16/01/2026 15:26","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2504,"a":"Envio do Relatório","d":"16/01/2026 15:25","m":"2026-01","c":"Shopping Mais","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2503,"a":"Visualização do Portal","d":"16/01/2026 15:21","m":"2026-01","c":"Bosque Fortaleza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2502,"a":"Acesso ao Portal","d":"16/01/2026 15:19","m":"2026-01","c":"Itajaí Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2501,"a":"Alteração de Cadastro","d":"16/01/2026 15:17","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2500,"a":"Atualização de Cadastro","d":"16/01/2026 15:13","m":"2026-01","c":"BEIRAMAR SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2499,"a":"Apresentação de Documento na Auditoria","d":"16/01/2026 15:08","m":"2026-01","c":"Salvador Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2498,"a":"Dúvida de Processos","d":"16/01/2026 14:50","m":"2026-01","c":"Patteo Urupema Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2497,"a":"Acesso ao Portal","d":"16/01/2026 14:41","m":"2026-01","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2496,"a":"Alteração de e-mail","d":"16/01/2026 14:40","m":"2026-01","c":"SHOPPING PARANGABA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2495,"a":"Acesso ao Portal","d":"16/01/2026 14:38","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2494,"a":"Multas Indevidas para duas Operações","d":"16/01/2026 14:30","m":"2026-01","c":"Itajaí Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2493,"a":"Lojas Auditadas","d":"09/01/2026 17:28","m":"2026-01","c":"Shopping Plaza Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2492,"a":"Acesso ao Portal","d":"09/01/2026 17:25","m":"2026-01","c":"Shopping Porto Velho","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2491,"a":"Acesso ao Portal","d":"09/01/2026 17:24","m":"2026-01","c":"Lojista Shopp.(Lojista Shopp.)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2490,"a":"Contestação do relatorio","d":"09/01/2026 17:22","m":"2026-01","c":"Ancar - Pantanal Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2489,"a":"Contestação do relatorio","d":"09/01/2026 17:21","m":"2026-01","c":"Salvador Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2488,"a":"Loja Inadequada","d":"09/01/2026 17:18","m":"2026-01","c":"Shopping Sinop","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2487,"a":"Contestação do relatorio","d":"09/01/2026 17:15","m":"2026-01","c":" LDP - BELO HORIZONTE BISTRÔ","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2486,"a":"Acesso ao Portal","d":"09/01/2026 17:12","m":"2026-01","c":"ADMINISTRAÇÃO ANCAR","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2485,"a":"Pendencia Auditoria","d":"09/01/2026 17:10","m":"2026-01","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":2.8},{"p":2484,"a":"Envio de Relatório","d":"09/01/2026 17:07","m":"2026-01","c":"Shopping Sider","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2483,"a":"Acesso ao Portal","d":"09/01/2026 17:06","m":"2026-01","c":"SHOPPING CAMPO LIMPO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2482,"a":"Acesso ao Portal","d":"09/01/2026 17:01","m":"2026-01","c":"SHOPPING CENTER GALLERIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2784,"a":"Acesso ao portal","d":"10/06/2026 12:05","m":"2026-06","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2783,"a":"Contestação de pontos do relatório","d":"28/05/2026 17:48","m":"2026-05","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.7},{"p":2782,"a":"Acesso ao portal","d":"26/05/2026 09:39","m":"2026-05","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.3},{"p":2781,"a":"Elogio a nova auditora","d":"25/05/2026 16:27","m":"2026-05","c":"BIO MUNDO","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"ELOGIOS","s":"Finalizado","t":0.0},{"p":2780,"a":"Acesso ao portal","d":"21/05/2026 09:49","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2779,"a":"Acesso ao portal","d":"20/05/2026 19:14","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2778,"a":"Acesso ao portal","d":"20/05/2026 16:51","m":"2026-05","c":"Botafogo Praia","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2777,"a":"Acesso ao portal","d":"20/05/2026 11:58","m":"2026-05","c":"Nova América - Ancar RJ(Nova América - Ancar RJ)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2776,"a":"alterações em lote nos Planos de Ação","d":"20/05/2026 10:35","m":"2026-05","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":21.2},{"p":2775,"a":"Alteração de responsável nos Planos de Ação","d":"20/05/2026 10:28","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":5.2},{"p":2774,"a":"Contestação de pontos do relatório","d":"19/05/2026 14:59","m":"2026-05","c":"ALLOS - Plaza Niterói","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":6.0},{"p":2773,"a":"Acesso ao portal","d":"19/05/2026 14:31","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.8},{"p":2772,"a":"Acesso ao portal","d":"19/05/2026 14:27","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"SISTEMA","s":"Finalizado","t":0.0},{"p":2771,"a":"Embasamento legal para cada item","d":"19/05/2026 09:44","m":"2026-05","c":"ALLOS - Plaza Niterói","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":6.3},{"p":2770,"a":"Acesso ao portal","d":"18/05/2026 17:47","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2769,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"15/05/2026 13:42","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.1},{"p":2768,"a":"Re: OCNO: NINC - 14/05/2026","d":"15/05/2026 12:34","m":"2026-05","c":"Shopping Pátio Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":3.1},{"p":2767,"a":"Re: OCNO: NINC - 13/05/2026","d":"15/05/2026 12:23","m":"2026-05","c":"CONDOMÍNIO DO SHOPPING CENTER GRANJA VIANNA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2766,"a":"Re: Suporte - sem acesso ao portal","d":"15/05/2026 12:12","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2765,"a":"Re: Documentos Auditoria Dom Pedro","d":"15/05/2026 11:59","m":"2026-05","c":"SHOPPING PARQUE D. PEDRO''","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2764,"a":"Re: OCNO: NINC - 14/05/2026","d":"15/05/2026 11:48","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":3.2},{"p":2763,"a":"Re: OCNO: NINC - 14/05/2026 - FINI","d":"15/05/2026 11:39","m":"2026-05","c":"Shopping Parkcity Sumaré","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2761,"a":"Fwd: Relatório de Auditoria da Tailer (Mc Donald's) - restaurante e três quiosques","d":"15/05/2026 11:24","m":"2026-05","c":"Shopping Tivoli","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2760,"a":"RE: 1º Orientativa SPH","d":"15/05/2026 11:08","m":"2026-05","c":"SHOPPING PATIO HIGIENOPOLIS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2759,"a":"Nome de usuário trocado","d":"15/05/2026 11:02","m":"2026-05","c":"TEGMA","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Finalizado","t":18.1},{"p":2758,"a":"Re: relatorio loja johnny rockets","d":"15/05/2026 10:47","m":"2026-05","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.2},{"p":2757,"a":"Re: OCNO: NINC - 13/05/2026","d":"15/05/2026 10:25","m":"2026-05","c":"Shopping Iguatemi São Carlos(Shopping Iguatemi São Carlos)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":3.2},{"p":2756,"a":"RES: OCNO | Confirmação de serviço - Gazit - Shopping Mais - Auditoria","d":"15/05/2026 10:17","m":"2026-05","c":"Shopping Mais","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2755,"a":"RES: Relatorio HSA: 05/2026 - Atualização das lojas","d":"15/05/2026 10:00","m":"2026-05","c":"Shopping Mogi","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2754,"a":"Re: Relatorio Individual: 14/04/2026","d":"15/05/2026 09:54","m":"2026-05","c":"Bosque Fortaleza","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2753,"a":"Re: Certificado de participação - Treinamento","d":"15/05/2026 09:48","m":"2026-05","c":"Shopping Center Vale","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":3.3},{"p":2752,"a":"Re: Portal Tailler: Acesso e Definir Senha","d":"14/05/2026 15:53","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2751,"a":"RES: Notificação Auditória Alimentar - PÉ DO SUCO","d":"14/05/2026 15:46","m":"2026-05","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.0},{"p":2750,"a":"RE: OCNO: Definição de senha","d":"14/05/2026 15:38","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2749,"a":"Re: Relatorio Individual: 13/04/2026","d":"14/05/2026 15:33","m":"2026-05","c":"TIETE PLAZA SHOPPING(TIETE PLAZA SHOPPING)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2748,"a":"RE: TAILLER HSA - Confirmação de Auditoria – Salvador Norte Shopping","d":"14/05/2026 15:26","m":"2026-05","c":"Salvador Norte Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.1},{"p":2747,"a":"Relatorio Individual","d":"14/05/2026 15:19","m":"2026-05","c":"Shopping Metrô Itaquera","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2746,"a":"Solicitação relação lojas atendidas e divergência de valores","d":"14/05/2026 14:52","m":"2026-05","c":"CONDOMINIO SHOPPING PATIO CHAPECO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2745,"a":"Re: Inclusão novos lojistas plataforma Tailler","d":"14/05/2026 14:50","m":"2026-05","c":"Parque Capivari","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2744,"a":"Re: OCNO | Confirmação de serviço - Alqia - Pátio Shopping Maceió - Monitoramento","d":"14/05/2026 14:49","m":"2026-05","c":"Shopping Pátio Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2743,"a":"NORMAS DA VIGILÂNCIA SANITÁRIA - SJC","d":"14/05/2026 14:46","m":"2026-05","c":"Colinas Shopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.1},{"p":2742,"a":"Re: OCNO: Definição de senha","d":"14/05/2026 14:46","m":"2026-05","c":"Shopping Rio Claro","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2741,"a":"Relação de Operações - Araguaia Shopping","d":"14/05/2026 14:42","m":"2026-05","c":"Araguaia SHopping","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2740,"a":"Re: Relatorio Individual: 07/04/2026","d":"14/05/2026 14:41","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2738,"a":"Re: Relatorio Individual: 09/03/2026","d":"14/05/2026 14:36","m":"2026-05","c":"SHOPPING ABC","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2737,"a":"Re: Solicitação de dados no sistema","d":"14/05/2026 14:26","m":"2026-05","c":"Shopping Via Sul","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2736,"a":"Lojista culpa o shopping pela presença de pragas","d":"14/05/2026 14:24","m":"2026-05","c":"RIO 2 SHOPPING","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2735,"a":"Esclarecimento Referente à Notificação – Equipamento Inutilizado","d":"14/05/2026 13:29","m":"2026-05","c":"shopping eldorado(shopping eldorado)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2734,"a":"RES: Relatorio Individual: 27/04/2026","d":"14/05/2026 13:27","m":"2026-05","c":"Shopping Nova Iguaçu","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2733,"a":"Acesso ao portal Tailler","d":"14/05/2026 13:22","m":"2026-05","c":"SHOPPING CAMPO LIMPO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.1},{"p":2732,"a":"RE: Relatorio Individual: 27/03/2026","d":"14/05/2026 13:21","m":"2026-05","c":"SHOPPING PARANGABA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2731,"a":"Acesso ao portal Tailler","d":"14/05/2026 13:16","m":"2026-05","c":"Park Shopping Barigui","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2730,"a":"OCNO | Serviço confirmado: Gazit - Shopping Morumbi Town - Orientativa","d":"14/05/2026 13:11","m":"2026-05","c":"Shopping Morumbi Town","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2729,"a":"Re: Relatorio Individual: 18/03/2026","d":"14/05/2026 13:04","m":"2026-05","c":"Shopping Center 3(Shopping Center 3)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2728,"a":"Re: Relatorio Individual: 23/04/2026","d":"14/05/2026 12:56","m":"2026-05","c":"Shopping Morumbi Town","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2727,"a":"Notificação Auditória Alimentar - PÉ DO SUCO","d":"14/05/2026 12:49","m":"2026-05","c":"TIETÊ PLAZA SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2726,"a":"Re: Relatorio Individual: 19/03/2026","d":"14/05/2026 12:47","m":"2026-05","c":"Shopping Center 3(Shopping Center 3)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2725,"a":"Acesso ao portal Tailler","d":"14/05/2026 12:44","m":"2026-05","c":"Shopping Rio Claro","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2724,"a":"Relatorio Individual","d":"14/05/2026 12:39","m":"2026-05","c":"Shopping Cidade SP","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2723,"a":"relatorio loja johnny rockets","d":"14/05/2026 12:35","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2722,"a":"DUVIDAS TEMPERATURA DE EQUIPAMENTOS","d":"14/05/2026 12:30","m":"2026-05","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2721,"a":"ENC: Finalização dos Laudos SST (Saúde e Segurança do trabalho ) - PE DO SUCO SHOOPING TIETE - NAVARRO ENGENHARIA - 2026","d":"14/05/2026 12:28","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2720,"a":"Re: Relatorio Individual: 18/02/2026","d":"14/05/2026 12:14","m":"2026-05","c":"GOLDEN SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2719,"a":"OCNO: NINC - 12/05/2026","d":"14/05/2026 12:09","m":"2026-05","c":"Shopping Granja Vianna","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2718,"a":"RES: Acesso para Lorena","d":"14/05/2026 12:08","m":"2026-05","c":"ASSOCIACAO DO CONDOMINIO DO SHOPPING PATIO PAULIST","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2717,"a":"Acesso ao portal Tailler","d":"14/05/2026 12:07","m":"2026-05","c":"Park Shopping Barigui","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2716,"a":"1º Orientativa SPH","d":"14/05/2026 12:03","m":"2026-05","c":"SHOPPING PATIO HIGIENOPOLIS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2715,"a":"RES: Relatorio Individual: 14/04/2026","d":"14/05/2026 12:02","m":"2026-05","c":"SHOPPING BELA VISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2714,"a":"Fwd: AUDITORIA MANAI GASTRONOMIA DO DIA 07/04/2026","d":"14/05/2026 11:56","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2713,"a":"Fwd: TAILLER HSA - Confirmação de Auditoria – Flamboyant Shopping Cente","d":"14/05/2026 11:45","m":"2026-05","c":"CONDOMINIO FLAMBOYANT SHOPPING CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2712,"a":"Re: Relatorio Individual: 09/04/2026","d":"14/05/2026 11:38","m":"2026-05","c":"Shopping Jundiaí","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.2},{"p":2711,"a":"Re: 3° Notificação","d":"14/05/2026 11:33","m":"2026-05","c":"cliente não identificado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.2},{"p":2710,"a":"Complexo Matarazzo - Restaurante Lavva","d":"14/05/2026 11:18","m":"2026-05","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.2},{"p":2709,"a":"Re: TAILLER/HSA ASSESSORIA - CONTRATO_MENSAL - ABR.26.","d":"14/05/2026 11:10","m":"2026-05","c":"CONDOMINIO SHOPPING DA BAHIA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":4.3},{"p":2708,"a":"Re: Relatorio Individual: 06/04/2026","d":"14/05/2026 11:02","m":"2026-05","c":"Shopping SP Market","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.3},{"p":2707,"a":"Re: Relatorio Individual: 09/01/2026","d":"14/05/2026 10:55","m":"2026-05","c":"Shopping Parque das Bandeiras","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":4.3},{"p":2706,"a":"Re: Relatorio Individual: 07/04/2026","d":"14/05/2026 10:38","m":"2026-05","c":"ASSOCIACAO DO CONDOMINIO DO SHOPPING PATIO PAULIST","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":4.3},{"p":2704,"a":"Contestação de pontos do relatório","d":"08/05/2026 18:16","m":"2026-05","c":"CONDOMINIO VIA PARQUE SHOPPING CENTER","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Finalizado","t":0.0},{"p":2703,"a":"Problemas no portal","d":"08/05/2026 14:34","m":"2026-05","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2702,"a":"Problemas no portal","d":"08/05/2026 11:04","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2701,"a":"Acesso ao portal","d":"08/05/2026 10:25","m":"2026-05","c":"Plaza Niterói(Plaza Niterói)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2700,"a":"Problemas no portal","d":"07/05/2026 16:17","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2699,"a":"Dúvidas na interação dos Planos de Ação","d":"07/05/2026 10:18","m":"2026-05","c":"TEGMA","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2698,"a":"Acesso ao portal","d":"05/05/2026 16:51","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2697,"a":"Dificuldade na interação dos Planos de Ação","d":"04/05/2026 14:10","m":"2026-05","c":"TEGMA","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"DÚVIDAS","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2696,"a":"Acesso ao portal","d":"04/05/2026 12:45","m":"2026-05","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2695,"a":"Acesso ao portal","d":"04/05/2026 12:38","m":"2026-05","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2694,"a":"Acesso ao portal","d":"30/04/2026 08:36","m":"2026-04","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Finalizado","t":0.0},{"p":2693,"a":"Alteração do título do gráfico","d":"30/04/2026 08:35","m":"2026-04","c":"GRUPO HSA(GRUPO HSA)","at":"TECNOLOGIA","dep":"TECNOLOGIA","cat":"SISTEMA","s":"Aguardando interação do atendente","t":0.0},{"p":2692,"a":"Acesso ao portal","d":"28/04/2026 13:06","m":"2026-04","c":"UOL(UOL)","at":"GERENCIA RIO DE JANEIRO","dep":"ADMINISTRATIVO","cat":"SOLICITAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2691,"a":"Acesso ao portal","d":"28/04/2026 12:56","m":"2026-04","c":"SHOPEE","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":0.0},{"p":2690,"a":"Loja fechada pela vigilância","d":"23/04/2026 07:31","m":"2026-04","c":"Shopping Nova Iguaçu","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"RECLAMAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0},{"p":2689,"a":"Relatorio Individual","d":"20/04/2026 15:11","m":"2026-04","c":"Shopping Tivoli","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2688,"a":"Duvida coba assepsia","d":"20/04/2026 14:58","m":"2026-04","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":28.1},{"p":2687,"a":"Relatorio Individual","d":"20/04/2026 14:56","m":"2026-04","c":"CONDOMINIO IGUATEMI ESPLANADA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2686,"a":"Relatorio Individual","d":"20/04/2026 14:53","m":"2026-04","c":"IGUATEMI JK","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2685,"a":"Amaciador de carne","d":"20/04/2026 14:52","m":"2026-04","c":"Shopping Rio Claro","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2684,"a":"Relatorio Individual","d":"20/04/2026 14:46","m":"2026-04","c":"SHOPPING PATIO PAULISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.9},{"p":2683,"a":"Acesso ao portal Tailler","d":"20/04/2026 14:43","m":"2026-04","c":"Shopping Parque Santana","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2682,"a":"Relatorio Individual","d":"20/04/2026 14:38","m":"2026-04","c":"Cidade Matarazzo(Cidade Matarazzo)","at":"ADMINISTRATIVO","dep":"ADMINISTRATIVO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2681,"a":"Relatorio Individual","d":"20/04/2026 14:33","m":"2026-04","c":"Shopping Parque Maceió","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"DÚVIDAS","s":"Finalizado","t":1.9},{"p":2680,"a":"RELATÓRIO DE VISTORIA DE HIGIENE ALIMENTAR.","d":"13/04/2026 13:34","m":"2026-04","c":"CONDOMINIO CONTINENTE PARK SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2679,"a":"Relatório","d":"13/04/2026 13:26","m":"2026-04","c":"Morumbi Corporate","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2678,"a":"Relatorio Individual","d":"13/04/2026 13:22","m":"2026-04","c":"SHOPPING CENTER IGUATEMI CAMPINAS","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2677,"a":"Re: Auditoria Bar do Alemão - Shopping West Plaza","d":"13/04/2026 13:08","m":"2026-04","c":"WEST PLAZA SHOPPING","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2676,"a":"Relatorio Gerencial","d":"13/04/2026 12:57","m":"2026-04","c":"Shopping Internacional Guarulhos","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2675,"a":"Acesso ao portal Tailler","d":"13/04/2026 12:50","m":"2026-04","c":"SHOPPING TABOÃO","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.1},{"p":2674,"a":"Acesso ao portal Tailler","d":"13/04/2026 12:10","m":"2026-04","c":"SHOPPING PATIO PAULISTA","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2672,"a":"Relatorio Individual:","d":"13/04/2026 11:51","m":"2026-04","c":"CONDOMINIO SHOPPING CENTER IGUATEMI ALPHAVILLE","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2671,"a":"Divergência de resultado - Diadema","d":"13/04/2026 11:39","m":"2026-04","c":"Frango Assado","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2670,"a":"Relatorio Gerencial","d":"13/04/2026 11:36","m":"2026-04","c":"NORTH SHOPPING JOQUEI","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2669,"a":"Relatorio Individual","d":"13/04/2026 11:34","m":"2026-04","c":"CONDOMINIO FLAMBOYANT SHOPPING CENTER","at":"SUPORTE TÉCNICO","dep":"TÉCNICO","cat":"SOLICITAÇÃO","s":"Finalizado","t":1.2},{"p":2668,"a":"Contestação no apontamento da NINC e do relatório","d":"02/04/2026 11:13","m":"2026-04","c":"Rio Sul - RJ","at":"GERENCIA RIO DE JANEIRO","dep":"TÉCNICO","cat":"CONTESTAÇÃO","s":"Aguardando aprovação de finalização do gerente","t":0.0}];
-
-const MONTH_KEY_TO_LABEL = { "2026-01": "jan/2026", "2026-02": "fev/2026", "2026-03": "mar/2026", "2026-04": "abr/2026", "2026-05": "mai/2026", "2026-06": "jun/2026" };
-
-function fmt(n) { return n.toLocaleString('pt-BR'); }
-
-// ---------- Modal (drill-down ticket list) ----------
-const modalOverlay = document.getElementById('modalOverlay');
-const modalTitle = document.getElementById('modalTitle');
-const modalBody = document.getElementById('modalBody');
-const modalClose = document.getElementById('modalClose');
-
-function openModal(title, records) {
-  modalTitle.textContent = `${title} (${records.length})`;
-  if (!records.length) {
-    modalBody.innerHTML = '<div class="modal-empty">Nenhum chamado encontrado.</div>';
-  } else {
-    const sorted = [...records].sort((a, b) => (b.d || '').localeCompare(a.d || ''));
-    modalBody.innerHTML = `
-      <table class="ticket-table">
-        <thead>
-          <tr>
-            <th>Protocolo</th><th>Assunto</th><th>Cliente</th><th>Atendente</th>
-            <th>Categoria</th><th>Situação</th><th>Data</th><th>Dias p/ resolução</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${sorted.map(r => `
-            <tr>
-              <td class="num">${r.p ?? ''}</td>
-              <td>${escapeHtml(r.a)}</td>
-              <td>${escapeHtml(r.c)}</td>
-              <td>${escapeHtml(r.at)}</td>
-              <td>${escapeHtml(r.cat)}</td>
-              <td>${escapeHtml(r.s)}</td>
-              <td class="num">${r.d || ''}</td>
-              <td class="num">${r.s === 'Finalizado' ? r.t.toString().replace('.', ',') : '—'}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>`;
-  }
-  modalOverlay.classList.add('show');
-}
-function closeModal() { modalOverlay.classList.remove('show'); }
-function escapeHtml(s) {
-  return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-modalClose.addEventListener('click', closeModal);
-modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-
-// ---------- KPI row ----------
-function renderKPIs() {
-  const tiles = [
-    { label: 'Total de Chamados', value: fmt(DATA.total), filter: () => RECORDS, title: 'Todos os Chamados' },
-    { label: 'Finalizados', value: fmt(DATA.finalizados), filter: () => RECORDS.filter(r => r.s === 'Finalizado'), title: 'Chamados Finalizados' },
-    { label: 'Em Aberto / Andamento', value: fmt(DATA.em_aberto), filter: () => RECORDS.filter(r => r.s !== 'Finalizado'), title: 'Chamados em Aberto / Andamento' },
-    { label: '% Finalizados', value: DATA.pct_finalizados.toString().replace('.', ',') + '%', good: true },
-    { label: 'Tempo Médio de Resolução', value: DATA.tempo_medio.toString().replace('.', ',') + ' dias' },
-    { label: 'Clientes Atendidos', value: fmt(DATA.clientes_atendidos) },
-  ];
-  const row = document.getElementById('kpiRow');
-  row.innerHTML = tiles.map((t, i) => `
-    <div class="stat-tile${t.filter ? ' clickable' : ''}" data-idx="${i}">
-      <div class="label">${t.label}</div>
-      <div class="value${t.good ? ' good' : ''}">${t.value}</div>
-    </div>`).join('');
-  row.querySelectorAll('.stat-tile.clickable').forEach(el => {
-    const t = tiles[Number(el.dataset.idx)];
-    el.addEventListener('click', () => openModal(t.title, t.filter()));
-  });
-}
-
-// ---------- Horizontal bar chart (single hue, magnitude comparison) ----------
-function renderBarChart(containerId, dataObj, opts) {
-  opts = opts || {};
-  const color = opts.color || 'var(--series-1)';
-  const suffix = opts.suffix || '';
-  const entries = Object.entries(dataObj).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(...entries.map(e => e[1]));
-  const container = document.getElementById(containerId);
-  container.innerHTML = entries.map(([label, value]) => {
-    const pct = max > 0 ? (value / max) * 100 : 0;
-    const valueText = (typeof value === 'number' && !Number.isInteger(value)) ? value.toString().replace('.', ',') : fmt(value);
-    return `
-    <div class="bar-row${opts.field ? ' clickable' : ''}" data-label="${label.replace(/"/g,'&quot;')}">
-      <div class="bar-label" title="${label.replace(/"/g,'&quot;')}">${label}</div>
-      <div class="bar-track">
-        <div class="bar-fill" style="width:${pct}%; background:${color};"></div>
-      </div>
-      <div class="bar-value">${valueText}${suffix}</div>
-    </div>`;
-  }).join('');
-  if (opts.field) {
-    container.querySelectorAll('.bar-row').forEach(row => {
-      row.addEventListener('click', () => {
-        const label = row.dataset.label;
-        let filtered = RECORDS.filter(r => r[opts.field] === label);
-        if (opts.extraFilter) filtered = filtered.filter(opts.extraFilter);
-        openModal(`${opts.titlePrefix || ''}${label}`, filtered);
-      });
-    });
-  }
-}
-
-// ---------- Stacked bar (status, part-to-whole, categorical) ----------
-function renderStatusStack() {
-  const colors = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
-  const entries = Object.entries(DATA.status);
-  const total = entries.reduce((s, [,v]) => s + v, 0);
-  const wrap = document.getElementById('statusStack');
-  const stackHtml = entries.map(([label, value], i) => {
-    const pct = (value / total) * 100;
-    return `<div class="stack-seg clickable" data-label="${label.replace(/"/g,'&quot;')}"
-      style="width:${pct}%; background:${colors[i % colors.length]}; margin-right:${i < entries.length-1 ? '2px' : '0'};"></div>`;
-  }).join('');
-  const legendHtml = entries.map(([label, value], i) => {
-    const pct = ((value/total)*100).toFixed(1).replace('.', ',');
-    return `<div class="legend-item clickable" data-label="${label.replace(/"/g,'&quot;')}"><span class="legend-swatch" style="background:${colors[i % colors.length]}"></span>${label} — <b>${value}</b> (${pct}%)</div>`;
-  }).join('');
-  wrap.innerHTML = `<div class="stack-wrap">${stackHtml}</div><div class="stack-legend">${legendHtml}</div>`;
-  wrap.querySelectorAll('.stack-seg, .legend-item').forEach(el => {
-    el.addEventListener('click', () => {
-      const label = el.dataset.label;
-      openModal(`Situação: ${label}`, RECORDS.filter(r => r.s === label));
-    });
-  });
-}
-
-// ---------- Line chart (trend over time) ----------
-function renderLineChart(containerId, dataObj) {
-  const entries = Object.entries(dataObj);
-  const values = entries.map(e => e[1]);
-  const max = Math.max(...values);
-  const niceMax = Math.ceil(max / 20) * 20 || 10;
-
-  const container = document.getElementById(containerId);
-  // Measure actual pixel width so the viewBox is 1:1 with rendered pixels (no distortion, no font-size scaling surprises).
-  const w = Math.max(320, Math.round(container.clientWidth || container.getBoundingClientRect().width || 480));
-  const h = 220;
-  const padL = 30, padR = 12, padT = 28, padB = 24;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const stepX = plotW / (entries.length - 1);
-  const points = entries.map((e, i) => {
-    const x = padL + i * stepX;
-    const y = padT + plotH - (e[1] / niceMax) * plotH;
-    return { x, y, label: e[0], value: e[1] };
-  });
-  const pathD = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
-  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
-    const y = padT + plotH * f;
-    const val = Math.round(niceMax * (1 - f));
-    return `<line class="line-gridline" x1="${padL}" x2="${w-padR}" y1="${y}" y2="${y}" />
-      <text class="line-axis-label" x="${padL - 8}" y="${y+3}" text-anchor="end">${val}</text>`;
-  }).join('');
-  const xLabels = points.map(p => `<text class="line-axis-label" x="${p.x}" y="${h-6}" text-anchor="middle">${p.label.split('/')[0]}</text>`).join('');
-  const dots = points.map(p => `<circle class="line-dot" cx="${p.x}" cy="${p.y}" r="4" data-label="${p.label}" style="cursor:pointer;" />`).join('');
-  // Small, fixed dataset (6 months) — labeling every point is readable here and is what makes the
-  // trend usable at a glance; clamp each label's y so it never collides with the top gridline/axis text.
-  const valueLabels = points.map(p => {
-    const ly = Math.max(padT - 10, p.y - 10);
-    return `<text class="line-value-label" x="${p.x}" y="${ly}" text-anchor="middle">${p.value}</text>`;
-  }).join('');
-
-  container.innerHTML = `
-    <svg class="line-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="width:100%; height:${h}px;">
-      ${gridLines}
-      <path class="line-path" d="${pathD}" />
-      ${dots}
-      ${valueLabels}
-      ${xLabels}
-    </svg>`;
-  container.querySelectorAll('.line-dot').forEach(dot => {
-    dot.addEventListener('click', () => {
-      const label = dot.dataset.label;
-      const monthKey = Object.keys(MONTH_KEY_TO_LABEL).find(k => MONTH_KEY_TO_LABEL[k] === label);
-      openModal(`Chamados de ${label}`, RECORDS.filter(r => r.m === monthKey));
-    });
-  });
-}
-
-renderKPIs();
-renderStatusStack();
-renderLineChart('evolucaoChart', DATA.evolucao_mensal);
-renderBarChart('deptoChart', DATA.depto, { color: 'var(--series-1)', field: 'dep', titlePrefix: 'Departamento: ' });
-renderBarChart('categoriaChart', DATA.categoria, { color: 'var(--series-1)', field: 'cat', titlePrefix: 'Categoria: ' });
-renderBarChart('tempoChart', DATA.tempo_medio_depto, { color: 'var(--series-1)', suffix: ' d', field: 'dep', titlePrefix: 'Finalizados — Departamento: ', extraFilter: r => r.s === 'Finalizado' });
-renderBarChart('atendenteChart', DATA.atendente, { color: 'var(--series-1)', field: 'at', titlePrefix: 'Atendente/Equipe: ' });
-renderBarChart('clientesChart', DATA.top_clientes, { color: 'var(--series-1)', field: 'c', titlePrefix: 'Cliente: ' });
-
-// theme toggle
-const root = document.documentElement;
-const btn = document.getElementById('themeToggle');
-function applyThemeLabel() {
-  const t = root.getAttribute('data-theme');
-  btn.textContent = t === 'dark' ? 'Modo claro' : 'Modo escuro';
-}
-btn.addEventListener('click', () => {
-  const current = root.getAttribute('data-theme');
-  root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
-  applyThemeLabel();
+RECORDS.forEach(r => {
+  r.ab = new Date(r.a); r.prazo = new Date(r.sla); r.res = r.r ? new Date(r.r) : null;
+  r.conc = CONCLUIDOS.includes(r.s);
+  r.mes = r.a.slice(0, 7);
+  r.horas = r.res ? (r.res - r.ab) / 36e5 : null;
+  if (r.res) r.slaSit = r.res <= r.prazo ? 'dentro' : 'fora';
+  else if (r.conc) r.slaSit = 'sem';
+  else r.slaSit = REF > r.prazo ? 'vencido' : 'prazo';
 });
-applyThemeLabel();
+
+const fmtInt = n => n.toLocaleString('pt-BR');
+const fmtPct = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+const fmtData = d => d.toLocaleDateString('pt-BR');
+const fmtDataHora = d => d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const fmtTempo = h => h == null ? '–' : h < 48
+  ? h.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' h'
+  : (h / 24).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' dias';
+const mesLabel = m => MESES[+m.slice(5) - 1] + '/' + m.slice(2, 4);
+const mediana = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const contar = (arr, k) => arr.reduce((o, r) => (o[r[k]] = (o[r[k]] || 0) + 1, o), {});
+const ordenar = o => Object.keys(o).sort((a, b) => o[b] - o[a]);
+
+// Filtros
+const F = { mes: 'f-mes', cat: 'f-cat', ori: 'f-ori', sit: 'f-sit', sol: 'f-sol', at: 'f-at' };
+function preencher(id, valores, rotulo = v => v) {
+  const el = document.getElementById(id);
+  el.innerHTML = '<option value="">Todos</option>' + valores.map(v => `<option value="${v}">${rotulo(v)}</option>`).join('');
+}
+preencher('f-mes', [...new Set(RECORDS.map(r => r.mes))].sort(), mesLabel);
+preencher('f-cat', ordenar(contar(RECORDS, 'c')));
+preencher('f-ori', ordenar(contar(RECORDS, 'o')));
+preencher('f-sol', ordenar(contar(RECORDS, 'sol')));
+preencher('f-at', ordenar(contar(RECORDS, 'at')));
+Object.values(F).forEach(id => document.getElementById(id).addEventListener('change', render));
+document.getElementById('limpar').onclick = () => { Object.values(F).forEach(id => document.getElementById(id).value = ''); render(); };
+document.getElementById('busca').addEventListener('input', renderDetalhe);
+
+const datas = RECORDS.map(r => r.ab);
+document.getElementById('periodo').textContent =
+  `Chamados abertos de ${fmtData(new Date(Math.min(...datas)))} a ${fmtData(new Date(Math.max(...datas)))}`;
+
+function filtrar() {
+  const v = k => document.getElementById(F[k]).value;
+  return RECORDS.filter(r =>
+    (!v('mes') || r.mes === v('mes')) && (!v('cat') || r.c === v('cat')) && (!v('ori') || r.o === v('ori')) &&
+    (!v('sol') || r.sol === v('sol')) && (!v('at') || r.at === v('at')) &&
+    (!v('sit') || (v('sit') === 'c' ? r.conc : !r.conc)));
+}
+
+// Gráficos
+Chart.defaults.font.family = '-apple-system, "Segoe UI", Roboto, sans-serif';
+Chart.defaults.color = C.muted;
+Chart.defaults.borderColor = C.line;
+const charts = {};
+function grafico(id, config) {
+  if (charts[id]) charts[id].destroy();
+  config.options = Object.assign({ responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }, config.options || {});
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+function filtroPorClique(selectId, chaves) {
+  return (e, els) => { if (!els.length) return;
+    const el = document.getElementById(selectId), k = chaves[els[0].index];
+    el.value = el.value === k ? '' : k; render(); };
+}
+function segunda(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+
+let atual = [];
+function render() {
+  atual = filtrar();
+  const n = atual.length;
+  const conc = atual.filter(r => r.conc), ab = atual.filter(r => !r.conc);
+  const vencidos = ab.filter(r => r.slaSit === 'vencido').length;
+  const horas = atual.filter(r => r.horas != null).map(r => r.horas);
+  const comSla = atual.filter(r => r.slaSit === 'dentro' || r.slaSit === 'fora');
+  const dentro = comSla.filter(r => r.slaSit === 'dentro').length;
+  const pctSla = comSla.length ? dentro / comSla.length * 100 : null;
+
+  document.getElementById('k-total').textContent = fmtInt(n);
+  const meses = [...new Set(atual.map(r => r.mes))];
+  document.getElementById('k-total-d').textContent = meses.length ? `média de ${fmtInt(Math.round(n / meses.length))} por mês` : '';
+  document.getElementById('k-conc').textContent = fmtInt(conc.length);
+  document.getElementById('k-conc-d').textContent = n ? fmtPct(conc.length / n * 100) + ' do total' : '';
+  document.getElementById('k-ab').textContent = fmtInt(ab.length);
+  document.getElementById('k-ab-d').textContent = ab.length ? `${fmtInt(vencidos)} com prazo vencido` : 'nenhum pendente';
+  document.getElementById('k-tempo').textContent = fmtTempo(mediana(horas));
+  document.getElementById('k-tempo-d').textContent = horas.length ? `média de ${fmtTempo(media(horas))}` : '';
+  document.getElementById('k-sla').textContent = pctSla == null ? '–' : fmtPct(pctSla);
+  document.getElementById('k-sla-d').textContent = comSla.length ? `${fmtInt(dentro)} de ${fmtInt(comSla.length)} resolvidos` : '';
+  document.getElementById('k-sla-card').className = 'kpi ' + (pctSla == null ? '' : pctSla >= 80 ? 'green' : pctSla >= 60 ? 'gold' : 'red');
+
+  // Por semana
+  const semanas = {};
+  atual.forEach(r => { const k = segunda(r.ab).getTime(); (semanas[k] = semanas[k] || { c: 0, a: 0 })[r.conc ? 'c' : 'a']++; });
+  const ks = Object.keys(semanas).map(Number).sort((a, b) => a - b);
+  grafico('c-semana', { type: 'bar', data: {
+    labels: ks.map(k => new Date(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })),
+    datasets: [{ label: 'Concluídos', data: ks.map(k => semanas[k].c), backgroundColor: C.navy2 },
+               { label: 'Em aberto', data: ks.map(k => semanas[k].a), backgroundColor: C.gold }] },
+    options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+
+  // Categoria e origem
+  const barrasH = (id, campo, selectId, cor) => {
+    const cont = contar(atual, campo), ch = ordenar(cont);
+    grafico(id, { type: 'bar', data: { labels: ch, datasets: [{ data: ch.map(k => cont[k]), backgroundColor: cor }] },
+      options: { indexAxis: 'y', onClick: filtroPorClique(selectId, ch), plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } } });
+  };
+  barrasH('c-cat', 'c', 'f-cat', C.gold);
+  barrasH('c-ori', 'o', 'f-ori', C.green);
+
+  // SLA por mês
+  const ms = [...new Set(atual.map(r => r.mes))].sort();
+  const sla = s => ms.map(m => atual.filter(r => r.mes === m && r.slaSit === s).length);
+  grafico('c-sla', { type: 'bar', data: { labels: ms.map(mesLabel), datasets: [
+    { label: 'Dentro do SLA', data: sla('dentro'), backgroundColor: C.green },
+    { label: 'Fora do SLA', data: sla('fora'), backgroundColor: C.navy3 },
+    { label: 'Aberto, prazo vencido', data: sla('vencido'), backgroundColor: C.gold }] },
+    options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+
+  // Tempo por categoria
+  const porCat = {};
+  atual.filter(r => r.horas != null).forEach(r => (porCat[r.c] = porCat[r.c] || []).push(r.horas));
+  const cats = Object.keys(porCat).sort((a, b) => mediana(porCat[b]) - mediana(porCat[a]));
+  grafico('c-tempo', { type: 'bar', data: { labels: cats, datasets: [{ label: 'Mediana (dias)',
+      data: cats.map(c => +(mediana(porCat[c]) / 24).toFixed(1)), backgroundColor: C.navy2 }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: ctx => `${fmtTempo(mediana(porCat[cats[ctx.dataIndex]]))} (${porCat[cats[ctx.dataIndex]].length} chamados)` } } },
+      scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } });
+
+  tabelaPessoas('t-sol', 'sol', 'Solicitante');
+  tabelaPessoas('t-at', 'at', 'Atendente');
+  renderDetalhe();
+}
+
+function tabelaPessoas(id, campo, titulo) {
+  const g = {};
+  atual.forEach(r => { const x = g[r[campo]] = g[r[campo]] || { n: 0, ab: 0, h: [] };
+    x.n++; if (!r.conc) x.ab++; if (r.horas != null) x.h.push(r.horas); });
+  const ks = Object.keys(g).sort((a, b) => g[b].n - g[a].n);
+  const max = ks.length ? g[ks[0]].n : 1;
+  document.getElementById(id).innerHTML =
+    `<thead><tr><th>${titulo}</th><th class="num">Chamados</th><th class="num">Em aberto</th><th class="num">Tempo mediano</th></tr></thead><tbody>` +
+    ks.map(k => `<tr><td>${k}</td><td class="num"><div class="bar-cell" style="justify-content:flex-end">
+      <span class="b" style="width:${Math.round(g[k].n / max * 60)}px"></span>${fmtInt(g[k].n)}</div></td>
+      <td class="num">${fmtInt(g[k].ab)}</td><td class="num">${fmtTempo(mediana(g[k].h))}</td></tr>`).join('') + '</tbody>';
+}
+
+const TAG_SLA = { dentro: ['ok', 'Dentro'], fora: ['late', 'Fora'], vencido: ['late', 'Vencido'], prazo: ['open', 'No prazo'], sem: ['neutral', 'Sem data'] };
+let ordem = { k: 'ab', dir: -1 };
+const COLS = [['p', 'Protocolo'], ['ab', 'Aberto em'], ['t', 'Título'], ['c', 'Categoria'], ['o', 'Origem'],
+  ['s', 'Status'], ['pr', 'Prioridade'], ['sol', 'Solicitante'], ['at', 'Atendente'], ['horas', 'Resolução'], ['slaSit', 'SLA']];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function renderDetalhe() {
+  const q = document.getElementById('busca').value.trim().toLowerCase();
+  const lista = atual.filter(r => !q || r.p.toLowerCase().includes(q) || r.t.toLowerCase().includes(q))
+    .sort((a, b) => { const x = a[ordem.k], y = b[ordem.k];
+      if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * ordem.dir; });
+  document.getElementById('t-count').textContent = `${fmtInt(lista.length)} chamados`;
+  document.getElementById('t-det').innerHTML =
+    '<thead><tr>' + COLS.map(([k, l]) => `<th data-k="${k}" class="${k === 'horas' ? 'num' : ''}">${l}${ordem.k === k ? (ordem.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    lista.map(r => { const [cls, txt] = TAG_SLA[r.slaSit];
+      return `<tr><td style="white-space:nowrap">${r.p}</td><td style="white-space:nowrap">${fmtDataHora(r.ab)}</td>
+        <td>${esc(r.t)}</td><td>${r.c}</td><td>${r.o}</td>
+        <td><span class="tag ${r.conc ? 'neutral' : 'open'}">${r.s}</span></td><td>${r.pr}</td>
+        <td>${r.sol}</td><td>${r.at}</td><td class="num" style="white-space:nowrap">${fmtTempo(r.horas)}</td>
+        <td><span class="tag ${cls}">${txt}</span></td></tr>`; }).join('') + '</tbody>';
+  document.querySelectorAll('#t-det th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k; ordem = { k, dir: ordem.k === k ? -ordem.dir : 1 }; renderDetalhe(); });
+}
+
+render();
 </script>
 </body>
 </html>
